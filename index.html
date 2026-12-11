@@ -1885,10 +1885,8 @@ changeTribute(t.id,{name:name.trim()});
 
 actionButton(actions,'Manage status',()=>{
 
-const status = prompt(
-'Enter Alive, Eliminated or Winner',
-t.status
-);
+const entered = prompt('Enter Alive, Eliminated or Champion',t.status==='Winner'?'Champion':t.status);
+const status=entered==='Champion'?'Winner':entered;
 
 if(!['Alive','Eliminated','Winner']
 .includes(status))return;
@@ -4758,28 +4756,39 @@ const broadcast=[...nav.querySelectorAll('button')].find(b=>b.textContent.trim()
 if(broadcast)broadcast.textContent='Episodes';
 if(chron)chron.hidden=true;
 function theme(name){document.body.dataset.mode=name;mode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='mode'+name[0].toUpperCase()+name.slice(1))));}
-function arena(){legacy.hidden=true;nav.hidden=false;nav.querySelector('button').click();theme('arena');}
+const statsCard=document.querySelector('header .card');
+const home=document.createElement('button');home.textContent='‹ Home';home.hidden=true;mode.before(home);
+function hideAll(){main.querySelectorAll(':scope > section').forEach(s=>{s.hidden=true;s.style.removeProperty('display');});}
+function page(name){mode.hidden=name!=='home';home.hidden=name==='home';statsCard.hidden=name!=='arena';nav.hidden=name!=='arena';theme(name);}
+function arena(){hideAll();page('arena');nav.querySelector('button').click();}
+home.onclick=()=>{hideAll();page('home');};
 $('modeArena').onclick=arena; $('backArena').onclick=arena;
-$('modeLegacy').onclick=()=>{main.querySelectorAll(':scope > section').forEach(s=>{s.hidden=true;s.style.removeProperty('display');});nav.hidden=true;legacy.hidden=false;theme('legacy');};
-$('modeChronicles').onclick=()=>{if(chron){chron.click();nav.hidden=true;theme('chronicles');}};
-nav.addEventListener('click',()=>{legacy.hidden=true;theme('arena');});
-const modLink=[...document.querySelectorAll('footer button')].find(b=>b.textContent==='Moderator Login');
-if(modLink)modLink.addEventListener('click',()=>{legacy.hidden=true;nav.hidden=false;admin.style.removeProperty('display');theme('moderator');});
+$('modeLegacy').onclick=()=>{hideAll();page('legacy');legacy.hidden=false;};
+$('modeChronicles').onclick=()=>{if(chron){hideAll();chron.click();page('chronicles');}};
+nav.addEventListener('click',()=>{legacy.hidden=true;page('arena');});
+const modLink=adminLink;
+modLink.addEventListener('click',()=>{hideAll();admin.hidden=false;page('moderator');admin.scrollIntoView();});
+hideAll();page('home');
 const panel=document.createElement('div');panel.className='card';
-panel.innerHTML='<h3>Refresh Season</h3><p>Unpublish all Arena episodes and unapprove all tributes. Career history is preserved. No records are deleted.</p><button id="refreshSeason64">Refresh Season</button><p id="refreshSeasonMessage64" role="status"></p>';
+panel.innerHTML='<h3>Refresh Season</h3><p>Archive the completed season, reset Arena standings and prepare the next season. Registration stays closed.</p><button id="refreshSeason64">Refresh Season</button><p id="refreshSeasonMessage64" role="status"></p>';
 $('adminControls').prepend(panel);
 $('refreshSeason64').onclick=async()=>{
- if(!moderator || !confirm('Unpublish all Arena episodes and unapprove every tribute? Career history will be preserved.'))return;
- const b=$('refreshSeason64'), m=$('refreshSeasonMessage64'); b.disabled=true;m.textContent='Refreshing season…';
+ const b=$('refreshSeason64'),m=$('refreshSeasonMessage64');if(!moderator||b.disabled)return;
+ b.disabled=true;let committed=false;
  try{
- const {data,error}=await db.rpc('is_moderator');if(error||data!==true)throw new Error('Moderator access required.');
- const e=await db.from('episodes').update({published:false}).eq('published',true);if(e.error)throw e.error;
- const t=await db.from('tributes').update({approved:false}).eq('approved',true);if(t.error)throw new Error('Episodes unpublished, but tribute update failed: '+t.error.message);
- m.textContent='Season refreshed. Episodes unpublished and tributes unapproved.';
+ const {data,error}=await db.from('game_settings').select('active_season_id').eq('id',1).single();if(error)throw error;
+ if(!data.active_season_id)throw new Error('No active season.');
+ const season=await db.from('seasons').select('season_name').eq('id',data.active_season_id).single();if(season.error)throw season.error;
+ if(!confirm('Archive and reset '+season.data.season_name+'? All contenders will become pending and Arena episodes will be unpublished.'))return;
+ m.textContent='Refreshing season…';
+ const result=await db.rpc('refresh_season',{p_expected_season_id:data.active_season_id});if(result.error)throw result.error;
+ if(!result.data?.success)throw new Error('Unexpected server response. Check active season before retrying.');
+ committed=true;m.textContent=result.data.archived_season+' preserved. '+result.data.next_season+' is ready.';
+ for(const id of ['episodeNumber','episodeTitle','episodeContent'])$(id).value='';
  await loadAdmin();await loadPublic();
- }catch(e){m.textContent='Refresh incomplete: '+e.message;}finally{b.disabled=false;}
+ }catch(e){m.textContent=(committed?'Reset succeeded; display refresh failed: ':'Reset not confirmed. Check active season before retrying: ')+e.message;}finally{b.disabled=false;}
 };
-const f=document.querySelector('footer');for(const n of f.childNodes){if(n.nodeType===3)n.textContent=n.textContent.replace(/version\s+\d+(?:\.\d+)?/gi,'UNWRITTEN · v1.0.1');}
+const f=document.querySelector('footer');for(const n of f.childNodes){if(n.nodeType===3)n.textContent=n.textContent.replace(/version\s+\d+(?:\.\d+)?/gi,'UNWRITTEN · v1.0.2');}
 })();
 </script>
 
@@ -4788,6 +4797,13 @@ const f=document.querySelector('footer');for(const n of f.childNodes){if(n.nodeT
 body[data-mode=arena]{--accent:#ef8290;--edge:#70404c}body[data-mode=legacy]{--accent:#bca1fa;--edge:#66508c}body[data-mode=chronicles]{--accent:#91bfff;--edge:#385e87}
 body{background:radial-gradient(ellipse at top,#202634 0, #0b0d12 520px);color:#e8edf5;line-height:1.55}main{max-width:850px;padding:clamp(14px,4vw,32px)}header{padding:32px 0 12px}header h1{color:#e3e9f2;font-size:clamp(34px,8vw,60px);letter-spacing:.09em}header>.gold{color:#cbd5e1;letter-spacing:.12em}header small{letter-spacing:.18em}header .card{background:#121722}section,.card{border-radius:16px;box-shadow:0 8px 24px #0002}button,select,input:not([type=checkbox]):not([type=range]){border-radius:10px}button{transition:background .15s,border-color .15s,transform .15s}button:hover:not(:disabled){border-color:var(--accent);background:#252c39}button.primary{color:#10131a}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}#modeHub{display:grid;gap:10px;margin:16px 0 22px}#modeHub button{text-align:left;padding:18px 20px;display:grid;gap:4px;border:1px solid}#modeHub strong{font: bold 23px Georgia;letter-spacing:.08em}#modeHub span{font-size:14px;color:#d3d9e5}#modeArena{background:#25151c;color:#ef8290;border-color:#803b49!important}#modeLegacy{background:#20182f;color:#bca1fa;border-color:#7254a3!important}#modeChronicles{background:#142235;color:#91bfff;border-color:#385e87!important}#modeHub button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}nav{margin-bottom:20px}pre{line-height:1.65}footer{color:#a0aaba}@media(min-width:700px){#modeHub{grid-template-columns:repeat(3,1fr)}}@media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
+<script>
+(()=>{
+const translate=t=>t.replace(/\bTributes\b/g,'Contenders').replace(/\btributes\b/g,'contenders').replace(/\bTribute\b/g,'Contender').replace(/\btribute\b/g,'contender').replace(/\bModerators\b/g,'Game Masters').replace(/\bmoderators\b/g,'Game Masters').replace(/\bModerator\b/g,'Game Master').replace(/\bmoderator\b/g,'Game Master').replace(/\bWinner\b/g,'Champion').replace(/\bwinner\b/g,'champion').replace('UNWRITTEN CONTROL CENTER','GAME MASTER DASHBOARD');
+function clean(root){if(root.nodeType===3){const p=root.parentElement;if(!p||p.closest('script,style,pre,textarea,#arena,#legacy61'))return;const v=translate(root.data);if(v!==root.data)root.data=v;return;}if(root.nodeType!==1||root.matches('script,style,pre,textarea,#arena,#legacy61'))return;if(root.hasAttribute('placeholder'))root.placeholder=translate(root.placeholder);for(const n of root.childNodes)clean(n);}
+clean(document.querySelector('main'));new MutationObserver(records=>{for(const r of records){if(r.type==='characterData')clean(r.target);else for(const n of r.addedNodes)clean(n);}}).observe(document.querySelector('main'),{childList:true,subtree:true,characterData:true});
+})();
+</script>
 </html>
 
 
