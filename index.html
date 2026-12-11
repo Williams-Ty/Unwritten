@@ -14,13 +14,13 @@
 
 *{box-sizing:border-box}
 
-body{margin:0;background:#0c0c0e;color:#eee;font:16px system-ui}
+body{margin:0;background:#0b0d12;color:#eee;font:16px system-ui}
 
 main{max-width:760px;margin:auto;padding:20px}
 
 header{text-align:center;padding:30px 0}
 
-h1,h2,h3,.gold{color:#d4af37}
+h1,h2,h3,.gold{color:var(--accent)}
 
 h1{font:bold 38px Georgia;margin:12px 0}
 
@@ -30,23 +30,23 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 
 button,select,input:not([type=checkbox]):not([type=range]){
 
-font:inherit;padding:12px;border:1px solid #796532;
+font:inherit;padding:12px;border:1px solid var(--edge);
 
-border-radius:8px;background:#191919;color:#eee;width:100%
+border-radius:8px;background:#171b25;color:#eee;width:100%
 
 }
 
 button{cursor:pointer}
 
-button.primary{background:#d4af37;color:#111;font-weight:bold}
+button.primary{background:var(--accent);color:#111;font-weight:bold}
 
 button:disabled{opacity:.45;cursor:default}
 
 section,.card{
 
-border:1px solid #514629;border-radius:12px;
+border:1px solid var(--edge);border-radius:12px;
 
-padding:16px;margin:16px 0;background:#151515
+padding:16px;margin:16px 0;background:#121722
 
 }
 
@@ -54,17 +54,17 @@ label{display:block;margin:14px 0 6px}
 
 select{margin-bottom:4px}
 
-.desc{font-size:14px;color:#c7b98d;margin:6px 0 16px}
+.desc{font-size:14px;color:#b9c0ce;margin:6px 0 16px}
 
 .row{display:flex;justify-content:space-between;gap:12px;align-items:center}
 
-input[type=range]{width:100%;accent-color:#d4af37}
+input[type=range]{width:100%;accent-color:var(--accent)}
 
 .counter{
 
-position:sticky;top:0;background:#252013;padding:12px;
+position:sticky;top:0;background:#1b202b;padding:12px;
 
-border:1px solid #796532;border-radius:8px;z-index:1
+border:1px solid var(--edge);border-radius:8px;z-index:1
 
 }
 
@@ -88,7 +88,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
 
 <h1>UNWRITTEN</h1>
 
-<div class="gold">ARENA</div>
+<div class="gold">YOUR STORY. YOUR DESTINY.</div>
 
 <p>Every choice writes your story.</p>
 
@@ -680,9 +680,9 @@ $('nav').append(b);
 width:100%;
 margin:6px 0;
 padding:12px;
-background:#191919;
+background:#171b25;
 color:#eee;
-border:1px solid #796532;
+border:1px solid var(--edge);
 border-radius:8px;
 font:inherit;
 }
@@ -1449,7 +1449,7 @@ status.style.color =
 t.status === 'Eliminated'
 ? '#df7777'
 : t.status === 'Winner'
-? '#d4af37'
+? 'var(--accent)'
 : '#8ed18e';
 
 c.append(status);
@@ -1647,15 +1647,15 @@ loadPublic();
 
 <style>
 #adminTributes details {
-  background:#191919;
-  border:1px solid #65532c;
+  background:#171b25;
+  border:1px solid var(--edge);
   border-radius:12px;
   padding:16px;
   margin:10px 0;
 }
 #adminTributes summary {
   cursor:pointer;
-  color:#d4af37;
+  color:var(--accent);
   font-size:20px;
   font-weight:bold;
 }
@@ -1681,7 +1681,7 @@ loadPublic();
   margin:5px 0 12px;
 }
 .attribute-fill {
-  background:#d4af37;
+  background:var(--accent);
   height:100%;
   border-radius:8px;
 }
@@ -1694,7 +1694,7 @@ loadPublic();
   font-size:14px;
 }
 #adminFilters button.active {
-  background:#d4af37;
+  background:var(--accent);
   color:#111;
 }
 </style>
@@ -2024,8 +2024,8 @@ checkModerator();
 
 <style>
 #teamControl52, #publicTeams52 {
-  border:1px solid #65532c;
-  background:#191919;
+  border:1px solid var(--edge);
+  background:#171b25;
   border-radius:12px;
   padding:16px;
   margin:16px 0;
@@ -2036,13 +2036,13 @@ checkModerator();
   margin:8px 0;
 }
 .team-card52 {
-  border:1px solid #65532c;
+  border:1px solid var(--edge);
   border-radius:10px;
   padding:12px;
   margin:12px 0;
 }
 .team-card52 h3 {
-  color:#d4af37;
+  color:var(--accent);
 }
 .team-actions52 {
   display:grid;
@@ -2739,7 +2739,7 @@ loadPublic();
     archive.hidden = true;
 
     archive.innerHTML = `
-        <h2 style="color:#d4af37">
+        <h2 style="color:var(--accent)">
             LEGACY ARCHIVE MANAGER
         </h2>
 
@@ -2796,7 +2796,7 @@ loadPublic();
     function message60(text, error = false) {
         el('legacyMessage60').textContent = text;
         el('legacyMessage60').style.color =
-            error ? '#ff7777' : '#d4af37';
+            error ? '#ff7777' : 'var(--accent)';
     }
 
     function count60() {
@@ -2867,8 +2867,10 @@ loadPublic();
         await list60();
     }
 
+    let archiveRequest60 = 0;
     async function list60() {
-        if (!await authorized60()) return;
+        const request = ++archiveRequest60;
+        if (!await authorized60() || request !== archiveRequest60) return;
 
         const container = el('legacyList60');
         container.replaceChildren();
@@ -2883,6 +2885,8 @@ loadPublic();
             .eq('season_id', season)
             .order('episode_number');
 
+        if (request !== archiveRequest60 || el('legacySeason60').value !== season || !moderator) return;
+        container.replaceChildren();
         if (error) {
             message60(error.message, true);
             return;
@@ -2910,7 +2914,7 @@ loadPublic();
 
             status.style.color = episode.published
                 ? '#72c98a'
-                : '#d4af37';
+                : 'var(--accent)';
 
             card.append(title, status);
 
@@ -3118,6 +3122,7 @@ loadPublic();
 
     db.auth.onAuthStateChange((event) => {
         if (event === 'SIGNED_OUT') {
+            archiveRequest60++;
             archive.hidden = true;
             clear60();
             el('legacyList60').replaceChildren();
@@ -3137,7 +3142,7 @@ loadPublic();
 }
 #legacy61 h2, #legacy61 h3,
 .reader61 h2, .reader61 h3 {
-    color: #d4af37;
+    color: var(--accent);
 }
 .legacyGrid61 {
     display: grid;
@@ -3162,12 +3167,12 @@ loadPublic();
     border-bottom: 1px solid #444;
 }
 .legacyTable61 th {
-    color: #d4af37;
+    color: var(--accent);
 }
 .reader61 {
     margin: 16px 0;
     padding: 16px;
-    border: 1px solid #66552c;
+    border: 1px solid var(--edge);
     border-radius: 12px;
     background: #141414;
     color: #eee;
@@ -3192,7 +3197,7 @@ loadPublic();
 }
 .readerProgress61 div {
     height: 100%;
-    background: #d4af37;
+    background: var(--accent);
 }
 .readerControls61 {
     display: flex;
@@ -3211,7 +3216,7 @@ loadPublic();
     padding: 24px 18px;
 }
 .legacyGold61 {
-    color: #d4af37;
+    color: var(--accent);
 }
 </style>
 
@@ -3527,8 +3532,8 @@ loadPublic();
     });
 
     legacyButton.style.gridColumn = '1 / -1';
-    legacyButton.style.color = '#d4af37';
-    legacyButton.style.borderColor = '#d4af37';
+    legacyButton.style.color = 'var(--accent)';
+    legacyButton.style.borderColor = 'var(--accent)';
 
     for (const b of nav.querySelectorAll('button')) {
         b.addEventListener('click', () => {
@@ -3943,7 +3948,7 @@ loadPublic();
     panel.hidden = true;
 
     panel.innerHTML = `
-        <h2 style="color:#d4af37">
+        <h2 style="color:var(--accent)">
             CAREER MANAGEMENT
         </h2>
 
@@ -4014,7 +4019,7 @@ loadPublic();
     function message(text, error = false) {
         el('careerMessage62').textContent = text;
         el('careerMessage62').style.color =
-            error ? '#ff7777' : '#d4af37';
+            error ? '#ff7777' : 'var(--accent)';
     }
 
     function duplicate(t) {
@@ -4095,7 +4100,7 @@ loadPublic();
             );
 
             status.style.color =
-                career ? '#d4af37' : '#ff7777';
+                career ? 'var(--accent)' : '#ff7777';
 
             card.append(status);
 
@@ -4489,7 +4494,7 @@ loadPublic();
         el('loadoutMessage63').textContent = text;
 
         el('loadoutMessage63').style.color =
-            error ? '#ff7777' : '#d4af37';
+            error ? '#ff7777' : 'var(--accent)';
     }
 
     for (const w of weapons) {
@@ -4745,15 +4750,21 @@ legacy.id='unwrittenLegacy'; legacy.hidden=true;
 legacy.innerHTML='<h2>Legacy</h2><p>An endless AI-driven role-playing adventure. Coming in a future update.</p><button id="backArena">Return to Arena</button>';
 main.append(legacy);
 const mode=document.createElement('div');
-mode.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0';
-mode.innerHTML='<button class="primary" id="modeArena">Arena</button><button id="modeLegacy">Legacy · Coming soon</button>';
+mode.id='modeHub';
+mode.innerHTML='<button id="modeArena"><strong>ARENA</strong><span>Compete. Survive. Become a legend.</span></button><button id="modeLegacy"><strong>LEGACY</strong><span>An endless adventure. Coming soon.</span></button><button id="modeChronicles"><strong>CHRONICLES</strong><span>Champions, achievements and stories of the past.</span></button>';
 nav.before(mode);
-function arena(){legacy.hidden=true;nav.hidden=false;nav.querySelector('button').click();$('modeArena').classList.add('primary');$('modeLegacy').classList.remove('primary');}
+const chron=[...nav.querySelectorAll('button')].find(b=>b.textContent.includes('CHRONICLES'));
+const broadcast=[...nav.querySelectorAll('button')].find(b=>b.textContent.trim()==='Arena');
+if(broadcast)broadcast.textContent='Episodes';
+if(chron)chron.hidden=true;
+function theme(name){document.body.dataset.mode=name;mode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='mode'+name[0].toUpperCase()+name.slice(1))));}
+function arena(){legacy.hidden=true;nav.hidden=false;nav.querySelector('button').click();theme('arena');}
 $('modeArena').onclick=arena; $('backArena').onclick=arena;
-$('modeLegacy').onclick=()=>{main.querySelectorAll(':scope > section').forEach(s=>{s.hidden=true;s.style.removeProperty('display');});nav.hidden=true;legacy.hidden=false;$('modeArena').classList.remove('primary');$('modeLegacy').classList.add('primary');};
-nav.addEventListener('click',()=>{legacy.hidden=true;});
+$('modeLegacy').onclick=()=>{main.querySelectorAll(':scope > section').forEach(s=>{s.hidden=true;s.style.removeProperty('display');});nav.hidden=true;legacy.hidden=false;theme('legacy');};
+$('modeChronicles').onclick=()=>{if(chron){chron.click();nav.hidden=true;theme('chronicles');}};
+nav.addEventListener('click',()=>{legacy.hidden=true;theme('arena');});
 const modLink=[...document.querySelectorAll('footer button')].find(b=>b.textContent==='Moderator Login');
-if(modLink)modLink.addEventListener('click',()=>{legacy.hidden=true;nav.hidden=false;admin.style.removeProperty('display');});
+if(modLink)modLink.addEventListener('click',()=>{legacy.hidden=true;nav.hidden=false;admin.style.removeProperty('display');theme('moderator');});
 const panel=document.createElement('div');panel.className='card';
 panel.innerHTML='<h3>Refresh Season</h3><p>Unpublish all Arena episodes and unapprove all tributes. Career history is preserved. No records are deleted.</p><button id="refreshSeason64">Refresh Season</button><p id="refreshSeasonMessage64" role="status"></p>';
 $('adminControls').prepend(panel);
@@ -4768,10 +4779,15 @@ $('refreshSeason64').onclick=async()=>{
  await loadAdmin();await loadPublic();
  }catch(e){m.textContent='Refresh incomplete: '+e.message;}finally{b.disabled=false;}
 };
-const f=document.querySelector('footer');for(const n of f.childNodes){if(n.nodeType===3)n.textContent=n.textContent.replace(/version\s+\d+(?:\.\d+)?/gi,'UNWRITTEN · PHASE 1');}
+const f=document.querySelector('footer');for(const n of f.childNodes){if(n.nodeType===3)n.textContent=n.textContent.replace(/version\s+\d+(?:\.\d+)?/gi,'UNWRITTEN · v1.0.1');}
 })();
 </script>
 
+<style>
+:root{--accent:#cbd5e1;--edge:#394354;color-scheme:dark}
+body[data-mode=arena]{--accent:#ef8290;--edge:#70404c}body[data-mode=legacy]{--accent:#bca1fa;--edge:#66508c}body[data-mode=chronicles]{--accent:#91bfff;--edge:#385e87}
+body{background:radial-gradient(ellipse at top,#202634 0, #0b0d12 520px);color:#e8edf5;line-height:1.55}main{max-width:850px;padding:clamp(14px,4vw,32px)}header{padding:32px 0 12px}header h1{color:#e3e9f2;font-size:clamp(34px,8vw,60px);letter-spacing:.09em}header>.gold{color:#cbd5e1;letter-spacing:.12em}header small{letter-spacing:.18em}header .card{background:#121722}section,.card{border-radius:16px;box-shadow:0 8px 24px #0002}button,select,input:not([type=checkbox]):not([type=range]){border-radius:10px}button{transition:background .15s,border-color .15s,transform .15s}button:hover:not(:disabled){border-color:var(--accent);background:#252c39}button.primary{color:#10131a}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}#modeHub{display:grid;gap:10px;margin:16px 0 22px}#modeHub button{text-align:left;padding:18px 20px;display:grid;gap:4px;border:1px solid}#modeHub strong{font: bold 23px Georgia;letter-spacing:.08em}#modeHub span{font-size:14px;color:#d3d9e5}#modeArena{background:#25151c;color:#ef8290;border-color:#803b49!important}#modeLegacy{background:#20182f;color:#bca1fa;border-color:#7254a3!important}#modeChronicles{background:#142235;color:#91bfff;border-color:#385e87!important}#modeHub button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}nav{margin-bottom:20px}pre{line-height:1.65}footer{color:#a0aaba}@media(min-width:700px){#modeHub{grid-template-columns:repeat(3,1fr)}}@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
 </html>
 
 
