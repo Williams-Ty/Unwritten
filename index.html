@@ -1117,7 +1117,17 @@ await loadAdminEpisodes();
 
 $('refreshAdmin').onclick = loadAdmin;
 
+let episodeEditorSeason = null;
+async function activeEpisodeSeason(){
+ const {data,error}=await db.from('game_settings').select('active_season_id').eq('id',1).single();
+ if(error)throw error;
+ if(!data?.active_season_id)throw new Error('No active season.');
+ return data.active_season_id;
+}
 async function saveEpisode(published){
+try {
+const season = await activeEpisodeSeason();
+if(episodeEditorSeason !== season)throw new Error('Season changed. Refresh the Game Master panel and re-enter your draft.');
 
 const n = Number($('episodeNumber').value);
 const title = $('episodeTitle').value.trim();
@@ -1131,11 +1141,12 @@ return;
 const {error} = await db
 .from('episodes')
 .upsert({
+season_id:season,
 episode_number:n,
 title,
 content,
 published
-},{onConflict:'episode_number'});
+},{onConflict:'season_id,episode_number'});
 
 if(error){
 adminMsg(error.message);
@@ -1146,6 +1157,7 @@ adminMsg(published?'Episode published.':'Draft saved.');
 
 await loadAdminEpisodes();
 await loadPublic();
+}catch(e){adminMsg(e.message);}
 }
 
 $('saveEpisode').onclick = ()=>saveEpisode(false);
@@ -1157,10 +1169,16 @@ saveEpisode(true);
 };
 
 async function loadAdminEpisodes(){
-
+let season;
+try { season=await activeEpisodeSeason(); }catch(e){adminMsg(e.message);return;}
+if(episodeEditorSeason !== season){
+ for(const id of ['episodeNumber','episodeTitle','episodeContent'])$(id).value='';
+ episodeEditorSeason=season;
+}
 const {data,error} = await db
 .from('episodes')
 .select('*')
+.eq('season_id',season)
 .order('episode_number');
 
 if(error){
@@ -1184,6 +1202,7 @@ e.published?'Published':'Draft'
 ));
 
 actionButton(c,'Edit episode',()=>{
+episodeEditorSeason=season;
 $('episodeNumber').value=e.episode_number;
 $('episodeTitle').value=e.title;
 $('episodeContent').value=e.content;
@@ -1193,9 +1212,11 @@ $('episodeNumber').scrollIntoView();
 actionButton(c,
 e.published?'Unpublish':'Publish',
 async()=>{
+try {if(await activeEpisodeSeason()!==season)throw new Error('Season changed. Refresh the Game Master panel.');}catch(err){adminMsg(err.message);return;}
 const {error} = await db
 .from('episodes')
 .update({published:!e.published})
+.eq('season_id',season)
 .eq('id',e.id);
 
 if(error){
@@ -1349,6 +1370,7 @@ makeElement('p',
 const {data:episodes,error:episodeError} = await db
 .from('episodes')
 .select('*')
+.eq('season_id',await activeEpisodeSeason())
 .eq('published',true)
 .order('episode_number');
 
@@ -1536,6 +1558,7 @@ const {data:episodes,error:episodeError}
 = await db
 .from('episodes')
 .select('*')
+.eq('season_id',await activeEpisodeSeason())
 .eq('published',true)
 .order('episode_number');
 
@@ -3897,9 +3920,12 @@ loadPublic();
         const arena = document.getElementById('arena');
         if (!arena) return;
 
+        let season;
+        try {season=await activeEpisodeSeason();}catch(e){return;}
         const {data,error} = await db
             .from('episodes')
             .select('id,episode_number,title,content,published')
+            .eq('season_id',season)
             .eq('published', true)
             .order('episode_number');
 
@@ -3920,7 +3946,7 @@ loadPublic();
             container
         );
 
-        reader61(data || [], container, 'current-arena-legendary-ten');
+        reader61(data || [], container, 'current-arena-'+season);
         arenaSignature = signature;
     }
 
@@ -4788,7 +4814,7 @@ $('refreshSeason64').onclick=async()=>{
  await loadAdmin();await loadPublic();
  }catch(e){m.textContent=(committed?'Reset succeeded; display refresh failed: ':'Reset not confirmed. Check active season before retrying: ')+e.message;}finally{b.disabled=false;}
 };
-const f=document.querySelector('footer');for(const n of f.childNodes){if(n.nodeType===3)n.textContent=n.textContent.replace(/version\s+\d+(?:\.\d+)?/gi,'UNWRITTEN · v1.0.2');}
+const f=document.querySelector('footer');for(const n of f.childNodes){if(n.nodeType===3)n.textContent=n.textContent.replace(/version\s+\d+(?:\.\d+)?/gi,'UNWRITTEN · v1.0.3');}
 })();
 </script>
 
@@ -4804,6 +4830,11 @@ function clean(root){if(root.nodeType===3){const p=root.parentElement;if(!p||p.c
 clean(document.querySelector('main'));new MutationObserver(records=>{for(const r of records){if(r.type==='characterData')clean(r.target);else for(const n of r.addedNodes)clean(n);}}).observe(document.querySelector('main'),{childList:true,subtree:true,characterData:true});
 })();
 </script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&display=swap">
+<style>
+header h1,h2,h3,#modeHub strong{font-family:'Cinzel Decorative',Georgia,serif;font-weight:700;overflow-wrap:anywhere}
+#modeHub strong{font-size:clamp(17px,2.5vw,23px);letter-spacing:.025em}
+</style>
 </html>
 
 
