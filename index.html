@@ -288,7 +288,7 @@ const heights=[
 
 const weapons=[
 
-['Sword','Versatile, balanced weapon.'],
+['Katana','Versatile, balanced blade emphasizing precision and agility.'],
 
 ['Spear','Long-reach weapon with situational limitations.'],
 
@@ -298,7 +298,7 @@ const weapons=[
 
 ['Axe','Heavy weapon emphasizing physical power.'],
 
-['Mace','Weighty weapon emphasizing impact.'],
+['Flail','Weighty weapon emphasizing impact and physical power.'],
 
 ['Staff','Versatile weapon emphasizing coordination.'],
 
@@ -306,9 +306,9 @@ const weapons=[
 
 ['Hammer','Heavy weapon with significant stamina demands.'],
 
-['Trident','Specialized weapon.'],
+['Trident','Long-reach weapon with a control ability and a favorable matchup against Bow.'],
 
-['Unarmed','Relies on physical abilities.']
+['Rapier','Lightweight dueling weapon with a defensive Riposte ability.']
 
 ];
 
@@ -4362,17 +4362,6 @@ loadPublic();
 
     // V6.3 — Expanded arsenal
 
-    const newWeapons = [
-        ['Katana',
-         'A refined blade emphasizing precision and agility.'],
-
-        ['Flail',
-         'An unconventional weapon with unpredictable movement.'],
-
-        ['Rapier',
-         'A lightweight dueling weapon emphasizing finesse.']
-    ];
-
     const newEquipment = [
         ['Medical Kit',
          'Limited medical supplies for injury recovery.'],
@@ -4404,30 +4393,7 @@ loadPublic();
         }
     }
 
-    expandOptions('weapon', weapons, newWeapons);
     expandOptions('equipment', equipment, newEquipment);
-
-    const unarmedIndex = weapons.findIndex(
-        w => w[0] === 'Unarmed'
-    );
-
-    if (unarmedIndex !== -1) {
-
-        weapons[unarmedIndex][1] =
-            'Specialized hand-to-hand fighter. '
-            + 'Starting unarmed grants unique combat '
-            + 'advantages in the simulation.';
-
-        const option = document.getElementById('weapon')
-            .querySelector(
-                'option[value="' + unarmedIndex + '"]'
-            );
-
-        if (option) {
-            option.textContent =
-                'Unarmed — Hand-to-hand specialist';
-        }
-    }
 
     // Registration update announcement
 
@@ -4436,10 +4402,10 @@ loadPublic();
     announcement.className = 'card';
 
     announcement.innerHTML = `
-        <h3>SEASON THREE — EXPANDED ARSENAL</h3>
+        <h3>UPDATED ARENA ARSENAL</h3>
 
         <p>
-            New weapons: Katana, Flail and Rapier.
+            Eleven selectable weapons. Katana and Flail replace Sword and Mace; Rapier joins the arsenal.
         </p>
 
         <p>
@@ -4448,8 +4414,7 @@ loadPublic();
         </p>
 
         <p>
-            Unarmed is now a dedicated fighting
-            specialization.
+            Unarmed is not available as a starting weapon.
         </p>
 
         <small>
