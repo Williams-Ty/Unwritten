@@ -210,7 +210,7 @@ I voluntarily participate in this fictional game and will use fictional characte
 
 <footer>
 
-<span id="releaseVersion">UNOFFICIAL FICTIONAL SIMULATION · UNWRITTEN · v1.0.10-simulation</span>
+<span id="releaseVersion">UNOFFICIAL FICTIONAL SIMULATION · UNWRITTEN · v1.0.11</span>
 
 </footer>
 
@@ -4692,6 +4692,153 @@ function officialAction(simulate){return run(async()=>{
  if(!await recoverOfficial(active))throw Error('Saved simulation not recovered.');status.textContent=officialSummary();
  }catch(e){official=null;status.textContent=(saveAttempted?'Save attempted. Recover before retrying: ':'Competition check: ')+(e.message||String(e));}finally{buttons.forEach(b=>b.disabled=false);}
  });}
+
+const narrativePanel111 = document.createElement('div');
+narrativePanel111.className = 'card';
+narrativePanel111.innerHTML = `
+<h3>Episode production</h3>
+<p>Recover the official simulation first.</p>
+<label for="episodeSelect111">Episode</label>
+<select id="episodeSelect111"></select>
+<button id="copyNarrative111">Copy Narrative Data</button>
+<button id="prepareDraft111">Prepare Draft</button>
+<button id="loadResults111">Load Official Results</button>
+<p id="narrativeStatus111" role="status"></p>
+<textarea id="narrativeFallback111" readonly hidden></textarea>
+`;
+
+officialPanel.after(narrativePanel111);
+
+function refreshNarrative111(){
+  const select = $('episodeSelect111');
+  const previous = select.value;
+  select.replaceChildren();
+
+  const available = moderator && official &&
+    official.active === season;
+
+  if(available){
+    for(let i=1;i<=official.plan.episodeCount;i++){
+      select.add(new Option('Episode '+i,String(i)));
+    }
+    if([...select.options].some(o=>o.value===previous)){
+      select.value=previous;
+    }
+  }
+
+  for(const id of ['episodeSelect111','copyNarrative111',
+    'prepareDraft111','loadResults111']){
+    $(id).disabled=!available || busy;
+  }
+}
+
+async function narrativeGuard111(){
+  await guard();
+  if(!official || official.active!==season){
+    throw Error('Recover the official simulation first.');
+  }
+  const n=Number($('episodeSelect111').value);
+  if(!Number.isInteger(n)||n<1||n>official.plan.episodeCount){
+    throw Error('Select a valid episode.');
+  }
+  return n;
+}
+
+$('copyNarrative111').onclick=()=>run(async()=>{
+  const n=await narrativeGuard111();
+  const engine=await import('./unwritten-engine.js');
+  const payload=engine.getNarrativePackage(
+    official.data,official.plan,n
+  );
+  const text=JSON.stringify(payload);
+  await guard();
+
+  try{
+    await navigator.clipboard.writeText(text);
+    $('narrativeStatus111').textContent=
+      'Episode '+n+' narrative data copied.';
+  }catch{
+    const box=$('narrativeFallback111');
+    box.value=text;
+    box.hidden=false;
+    box.focus();
+    box.select();
+    $('narrativeStatus111').textContent=
+      'Clipboard unavailable. Copy the displayed text manually.';
+  }
+});
+
+$('prepareDraft111').onclick=()=>run(async()=>{
+  const n=await narrativeGuard111();
+
+  if($('episodeContent').value.trim() &&
+     !confirm('Replace the current editor contents?'))return;
+
+  const existing=unwrap(await db.from('episodes')
+    .select('*').eq('season_id',season)
+    .eq('episode_number',n).maybeSingle());
+
+  selected=existing||null;
+  clearEditor();
+  $('episodeNumber').value=n;
+  $('episodeNumber').disabled=true;
+  $('episodeTitle').value=existing?.title||'';
+  $('episodeContent').value=existing?.content||'';
+  await renderEvents();
+  $('episodeTitle').scrollIntoView();
+  msg('Episode '+n+' ready for editing.');
+});
+
+$('loadResults111').onclick=()=>run(async()=>{
+  const n=await narrativeGuard111();
+
+  if(!selected || selected.published ||
+     selected.episode_number!==n){
+    throw Error('Prepare and save the matching unpublished draft first.');
+  }
+
+  const engine=await import('./unwritten-engine.js');
+  const payload=engine.getEpisodeResults(official.data,n);
+
+  if(payload.visibility!=='PRIVATE' ||
+     payload.seasonId!==season ||
+     payload.episodeNumber!==n ||
+     !Array.isArray(payload.events)){
+    throw Error('Official results mismatch.');
+  }
+
+  if(!confirm('Import '+payload.events.length+
+    ' official events? This does not publish.'))return;
+
+  await guard();
+
+  const result=unwrap(await db.rpc(
+    'import_production_episode',{p_payload:payload}
+  ));
+
+  if(result?.success!==true){
+    throw Error('Import not confirmed.');
+  }
+
+  await renderEvents();
+  msg('Official results imported. Review before publishing.');
+});
+
+const narrativeControlsBase111=controls;
+controls=function(){
+  narrativeControlsBase111();
+  refreshNarrative111();
+};
+
+$('logoutBtn').addEventListener('click',()=>{
+  $('narrativeFallback111').value='';
+  $('narrativeFallback111').hidden=true;
+  $('narrativeStatus111').textContent='';
+  refreshNarrative111();
+});
+
+refreshNarrative111();
+
 $('officialSim110').onclick=()=>officialAction(true);$('officialRecover110').onclick=()=>officialAction(false);
 $('logoutBtn').addEventListener('click',()=>{official=null;$('officialStatus110').textContent='';});
 
