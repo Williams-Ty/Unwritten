@@ -210,7 +210,7 @@ I voluntarily participate in this fictional game and will use fictional characte
 
 <footer>
 
-<span id="releaseVersion">UNOFFICIAL FICTIONAL SIMULATION · UNWRITTEN · v1.0.8</span>
+<span id="releaseVersion">UNOFFICIAL FICTIONAL SIMULATION · UNWRITTEN · v1.0.9</span>
 
 </footer>
 
@@ -4223,7 +4223,7 @@ loadPublic();
 
     announcement.innerHTML = `
         <h3>SEASON FIVE — PATCH NOTES</h3>
-        <small>Arena update · v1.0.8</small>
+        <small>Arena update · v1.0.9</small>
         <ul>
             <li><b>New simulation engine:</b> Season Five uses the updated Arena engine with rebalanced combat, weapon matchups, survival mechanics and endgame encounters.</li>
             <li><b>Updated arsenal:</b> Eleven starting weapons. Katana and Flail replace Sword and Mace; Rapier joins the arsenal. Unarmed is no longer a starting option.</li>
@@ -4631,6 +4631,28 @@ $('eventType104').onchange=typeFields;
 async function renderEvents(){const current=selected;const token=++generation;$('eventList104').replaceChildren();$('eventForm104').hidden=true;$('eventState').textContent=current?(current.published?'Published events are locked.':'Events apply only when published.'):'Save or select a draft first.';controls();if(!current)return;try{const rows=unwrap(await db.from('episode_events').select('*').eq('season_id',season).eq('episode_id',current.id).order('event_order'));if(token!==generation)return;const name=id=>roster.find(r=>r.tribute_id===id)?.character_name||'Unknown';for(const e of rows){const c=document.createElement('div');c.className='card';c.append(makeElement('b',`${e.event_order}. ${e.event_type}`),makeElement('p',`${e.actor_id?name(e.actor_id)+' → ':''}${name(e.target_id)}${e.placement?' · #'+e.placement:''}`));if(e.description)c.append(makeElement('p',e.description));if(!current.published)actionButton(c,'Remove event',()=>run(async()=>{await guard();if(!confirm('Remove this event?'))return;unwrap(await db.from('episode_events').delete().eq('id',e.id).eq('season_id',season).select('id').single());await renderEvents();}));$('eventList104').append(c);}if(!current.published&&roster.length){$('eventForm104').hidden=false;fillSelect('actor104');fillSelect('target104');typeFields();}}catch(e){if(token===generation)msg(e.message);}}
 $('addEvent104').onclick=()=>run(async()=>{await guard();if(!selected||selected.published)throw Error('Select a draft.');const t=$('eventType104').value,target=$('target104').value,actor=['KILL','BETRAYAL','REVIVAL'].includes(t)?$('actor104').value||null:null;const placement=t==='VICTORY'?1:t==='PLACEMENT'?Number($('place104').value):null;if(!target||(['KILL','BETRAYAL'].includes(t)&&(!actor||actor===target))||(t==='PLACEMENT'&&(!Number.isInteger(placement)||placement<2||placement>roster.length)))throw Error('Complete valid event fields.');const rows=unwrap(await db.from('episode_events').select('event_order').eq('episode_id',selected.id).order('event_order',{ascending:false}).limit(1));unwrap(await db.from('episode_events').insert({season_id:season,episode_id:selected.id,event_order:(rows[0]?.event_order||0)+1,event_type:t,actor_id:actor,target_id:target,placement,description:$('description104').value.trim()||null}));$('description104').value='';await renderEvents();msg('Event saved privately.');});
 const productionPanel=document.createElement('div');productionPanel.className='card';productionPanel.innerHTML=`<h3>Production engine</h3><p>Capture the roster first, then download its private JSON. Save and select an episode draft before importing its results.</p><button id="exportCaptured105">Download captured roster</button><label for="productionFile105">Private episode results JSON</label><input id="productionFile105" type="file" accept=".json,application/json"><button id="importResults105">Import results into selected draft</button><p id="productionMessage105" role="status"></p>`;panel.after(productionPanel);
+
+const mobilePanel=document.createElement('div');mobilePanel.className='card';
+mobilePanel.innerHTML=`<h3>Mobile simulation · Preview</h3><p>Test the browser engine with 24 fictional contenders. No season data is written. Live simulation will be enabled after private recovery is implemented.</p><button id="mobileTest109">Run private engine test</button><p id="mobileStatus109" role="status" aria-live="polite"></p>`;
+productionPanel.after(mobilePanel);
+$('mobileTest109').onclick=()=>run(async()=>{
+ const b=$('mobileTest109'), status=$('mobileStatus109');b.disabled=true;
+ try {
+ await guard();status.textContent='Loading browser engine…';
+ const engine=await import('./unwritten-engine.js');
+ const weapons=['Katana','Spear','Bow','Daggers','Axe','Flail','Staff','Crossbow','Hammer','Trident','Rapier'];
+ const equipment=['Bola','Smoke Bomb','Round Steel Shield','Bear Trap'];
+ const roster=Array.from({length:24},(_,i)=>({id:crypto.randomUUID(),career_id:crypto.randomUUID(),name:`Preview ${i+1}`,approved:true,gender:i%2?'Female':'Male',background:'Warrior',height:`6'0"-6'3"`,weapon:weapons[i%11],equipment:equipment[i%4],playstyle:'Balanced',positive_trait_1:'Calm',positive_trait_2:'Disciplined',negative_trait:'Stubborn',strength:22,speed:15,endurance:16,strategy:10,stealth:10,combat_skill:24,survival_skills:10,status:'Alive',placement:null,eliminations:0,team_id:null}));
+ const payload={season_id:crypto.randomUUID(),mode:'Solos',registration_open:false,betrayal_allowed:true,max_contenders:24,captured_count:24,roster};
+ status.textContent='Running fictional competition…';await new Promise(r=>setTimeout(r,50));
+ const start=performance.now();const {data,plan}=engine.simulateCompetition(payload,'Mobile preview');
+ if(data.competition.status!=='COMPLETED'||data.competition.remainingCount!==1||data.competition.startingCount!==24||!Number.isInteger(plan.episodeCount)||plan.episodeCount<1)throw Error('Simulation validation failed.');
+ for(let i=1;i<=plan.episodeCount;i++){engine.getEpisodeData(data,plan,i);const result=engine.getEpisodeResults(data,i);if(result.seasonId!==payload.season_id||result.episodeNumber!==i||result.events.filter(e=>e.event_type==='VICTORY').length!==(i===plan.episodeCount?1:0)||i<plan.episodeCount&&result.events.some(e=>e.event_type==='PLACEMENT'))throw Error('Episode validation failed.');}
+ await guard();status.textContent=`PASS · 24 fictional contenders · ${plan.episodeCount} episodes · ${Math.round(performance.now()-start)} ms · No live data changed.`;
+ }catch(e){status.textContent='Preview failed: '+(e.message||String(e));}finally{b.disabled=false;}
+});
+$('logoutBtn').addEventListener('click',()=>{$('mobileStatus109').textContent='';});
+
 $('exportTributes').hidden=true;
 $('exportCaptured105').onclick=()=>run(async()=>{await guard();const active=season;const g=unwrap(await db.from('game_settings').select('active_season_id,game_mode,registration_open,betrayal_allowed,max_tributes').eq('id',1).single());if(g.active_season_id!==active||g.registration_open!==false||g.game_mode!=='Solos')throw Error('Capture a closed Solos roster first.');const rows=unwrap(await db.from('season_contenders').select('tribute_id,career_id,character_build').eq('season_id',active).order('tribute_id'));if(rows.length<2||rows.length>Math.min(24,g.max_tributes))throw Error('Invalid captured roster size.');if(rows.some(r=>r.character_build?.id!==r.tribute_id||r.character_build?.career_id!==r.career_id))throw Error('Captured identity mismatch.');await guard();const payload={season_id:active,mode:g.game_mode,registration_open:g.registration_open,betrayal_allowed:g.betrayal_allowed,max_contenders:g.max_tributes,captured_count:rows.length,roster:rows.map(r=>r.character_build)};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`captured-${active}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);msg('Private captured roster downloaded.');});
 $('importResults105').onclick=()=>run(async()=>{await guard();if(!selected||selected.published)throw Error('Select an unpublished saved draft.');const file=$('productionFile105').files[0];if(!file||file.size>1000000)throw Error('Select a results JSON file under 1 MB.');const payload=JSON.parse((await file.text()).replace(/^\uFEFF/,''));if(payload.visibility!=='PRIVATE'||payload.seasonId!==season||payload.episodeNumber!==selected.episode_number||!Array.isArray(payload.events))throw Error('Results do not match selected draft.');if(!confirm(`Import ${payload.events.length} private events into episode ${selected.episode_number}? This does not publish.`))return;await guard();const result=unwrap(await db.rpc('import_production_episode',{p_payload:payload}));if(result?.success!==true)throw Error('Import not confirmed. Refresh before retrying.');$('productionFile105').value='';await renderEvents();msg(`Imported ${result.imported_events} private events. Review before publishing.`);});
