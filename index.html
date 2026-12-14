@@ -4213,40 +4213,7 @@ loadPublic();
 <script>
 (() => {
 
-    // V6.3 — Expanded arsenal
-
-    const newEquipment = [
-        ['Medical Kit',
-         'Limited medical supplies for injury recovery.'],
-
-        ['Light Armor',
-         'Lightweight protection that preserves mobility.'],
-
-        ['Decoy',
-         'A deceptive item used to mislead opponents.']
-    ];
-
-    function expandOptions(id, collection, additions) {
-
-        const select = document.getElementById(id);
-
-        for (const entry of additions) {
-
-            if (collection.some(x => x[0] === entry[0]))
-                continue;
-
-            const index = collection.length;
-
-            collection.push(entry);
-
-            select.add(new Option(
-                entry[0] + ' — ' + entry[1],
-                index
-            ));
-        }
-    }
-
-    expandOptions('equipment', equipment, newEquipment);
+    // Production arsenal uses the canonical equipment list above.
 
     // Registration update announcement
 
@@ -4255,26 +4222,18 @@ loadPublic();
     announcement.className = 'card';
 
     announcement.innerHTML = `
-        <h3>UPDATED ARENA ARSENAL</h3>
-
-        <p>
-            Eleven selectable weapons. Katana and Flail replace Sword and Mace; Rapier joins the arsenal.
-        </p>
-
-        <p>
-            New equipment: Medical Kit,
-            Light Armor and Decoy.
-        </p>
-
-        <p>
-            Unarmed is not available as a starting weapon.
-        </p>
-
-        <small>
-            Already registered? Contact the moderator
-            to revise your loadout without changing
-            your attributes.
-        </small>
+        <h3>SEASON FIVE — PATCH NOTES</h3>
+        <small>Arena update · v1.0.7</small>
+        <ul>
+            <li><b>New simulation engine:</b> Season Five uses the updated Arena engine with rebalanced combat, weapon matchups, survival mechanics and endgame encounters.</li>
+            <li><b>Updated arsenal:</b> Eleven starting weapons. Katana and Flail replace Sword and Mace; Rapier joins the arsenal. Unarmed is no longer a starting option.</li>
+            <li><b>Equipment:</b> Bola, Smoke Bomb, Round Steel Shield and Bear Trap are available. Medical Kit, Light Armor and Decoy are planned for a future expansion.</li>
+            <li><b>Competition format:</b> Solos, with up to 24 contenders. Character builds are locked when the approved roster is captured.</li>
+            <li><b>Episode results:</b> The new results system applies imported events to standings when the Game Master publishes an episode, rather than revealing draft outcomes.</li>
+            <li><b>Privacy:</b> Character builds remain confidential. The champion is intended to be revealed in the final episode.</li>
+            <li><b>Registration fix:</b> Equipment selections now match the supported engine loadouts.</li>
+        </ul>
+        <small>Already registered? Contact the Game Master to revise your loadout before roster capture.</small>
     `;
 
     document.getElementById('choices')
@@ -4685,7 +4644,7 @@ const oldRender=renderTributes;renderTributes=function(){oldRender();if(roster.l
 const oldAdmin=loadAdmin;loadAdmin=async function(){await oldAdmin();if(moderator)renderTributes();};$('refreshAdmin').onclick=loadAdmin;
 const oldPublic=loadPublic;loadPublic=async function(){await oldPublic();try{const id=await activeEpisodeSeason();const r=await db.from('seasons').select('season_name').eq('id',id).maybeSingle();seasonLabel.textContent=r.data?.season_name||'Active season';}catch{seasonLabel.textContent='Active season';}};
 $('logoutBtn').addEventListener('click',()=>{generation++;season=null;selected=null;roster=[];ready=false;clearEditor();$('eventList104').replaceChildren();$('eventForm104').hidden=true;controls();});
-for(const n of document.querySelector('footer').childNodes)if(n.nodeType===3)n.textContent=n.textContent.replace('v1.0.3','v1.0.5');controls();loadPublic();if(moderator)loadAdmin();
+for(const n of document.querySelector('footer').childNodes)if(n.nodeType===3)n.textContent=n.textContent.replace('v1.0.3','v1.0.7');controls();loadPublic();if(moderator)loadAdmin();
 })();
 
 </script>
