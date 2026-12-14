@@ -210,7 +210,7 @@ I voluntarily participate in this fictional game and will use fictional characte
 
 <footer>
 
-<span id="releaseVersion">UNOFFICIAL FICTIONAL SIMULATION · UNWRITTEN · v1.0.11</span>
+<span id="releaseVersion">UNOFFICIAL FICTIONAL SIMULATION · UNWRITTEN · v1.0.12</span>
 
 </footer>
 
@@ -4859,6 +4859,49 @@ $('logoutBtn').addEventListener('click',()=>{generation++;season=null;selected=n
 controls();loadPublic();if(moderator)loadAdmin();
 })();
 
+</script>
+<style>
+#adminControls .gmGroup112{border:1px solid var(--edge);border-radius:12px;margin:12px 0;background:#121722;overflow-wrap:anywhere}
+#adminControls .gmGroup112>summary{cursor:pointer;padding:16px;font-weight:bold;color:var(--accent);font-size:17px}
+#adminControls .gmGroupBody112{padding:0 12px 12px;min-width:0}
+#adminControls .gmGroup112[open]>summary{border-bottom:1px solid var(--edge);margin-bottom:10px}
+#adminControls .gmGroup112>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+</style>
+<script>
+(()=>{
+ const root=$('adminControls');
+ const nodes=[...root.children];
+ const direct=id=>nodes.find(n=>n.id===id||n.querySelector('#'+id));
+ const start=nodes.findIndex(n=>n.tagName==='H3'&&n.textContent.trim()==='Publish episode');
+ const end=nodes.indexOf(direct('adminEpisodes'));
+ const engine=['capture104','exportCaptured105','officialSim110'].map(direct);
+ const preview=direct('mobileTest109');
+ const narrative=direct('episodeSelect111');
+ const chron=direct('legacyManager60'),loadout=direct('loadoutManager63'),logout=direct('logoutBtn');
+ if(start<0||end<start||[...engine,preview,narrative,chron,loadout,logout].some(n=>!n)){
+   console.error('Dashboard grouping skipped: unexpected structure.');return;
+ }
+ const used=new Set();
+ function group(title,items,open=false){
+   const details=document.createElement('details');details.className='gmGroup112';details.open=open;
+   const summary=document.createElement('summary');summary.textContent=title;
+   const body=document.createElement('div');body.className='gmGroupBody112';
+   details.append(summary,body);root.append(details);
+   for(const node of items){if(!used.has(node)){body.append(node);used.add(node);}}
+   return details;
+ }
+ const episodeNodes=nodes.slice(start,end+1).filter(n=>!engine.includes(n)&&n!==preview&&n!==narrative);
+ const reserved=new Set([...engine,preview,narrative,chron,loadout,logout,...episodeNodes]);
+ group('Season Management',nodes.filter(n=>!reserved.has(n)),true);
+ group('Competition Engine',engine);
+ const episodes=group('Episode Production',[narrative,...episodeNodes]);
+ group('Chronicles Management',[chron]);
+ group('Loadout Management',[loadout]);
+ preview.hidden=true;root.append(preview,logout);
+ // Keep the existing handlers and DOM nodes; open the editor when a new draft is requested.
+ const newDraft=[...engine[0].querySelectorAll('button')].find(b=>b.textContent.trim()==='New episode draft');
+ if(newDraft)newDraft.addEventListener('click',()=>{episodes.open=true;});
+})();
 </script>
 </html>
 
