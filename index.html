@@ -210,7 +210,7 @@ I voluntarily participate in this fictional game and will use fictional characte
 
 <footer>
 
-UNOFFICIAL FICTIONAL SIMULATION · VERSION 3
+<span id="releaseVersion">UNOFFICIAL FICTIONAL SIMULATION · UNWRITTEN · v1.0.8</span>
 
 </footer>
 
@@ -312,7 +312,7 @@ const weapons=[
 
 ];
 
-const equipment=[
+const equipment=Object.freeze([
 
 ['Bola','Fictional movement-restriction item.'],
 
@@ -322,7 +322,7 @@ const equipment=[
 
 ['Bear Trap','Stationary fictional arena hazard.']
 
-];
+].map(Object.freeze));
 
 const positive=[
 
@@ -4223,7 +4223,7 @@ loadPublic();
 
     announcement.innerHTML = `
         <h3>SEASON FIVE — PATCH NOTES</h3>
-        <small>Arena update · v1.0.7</small>
+        <small>Arena update · v1.0.8</small>
         <ul>
             <li><b>New simulation engine:</b> Season Five uses the updated Arena engine with rebalanced combat, weapon matchups, survival mechanics and endgame encounters.</li>
             <li><b>Updated arsenal:</b> Eleven starting weapons. Katana and Flail replace Sword and Mace; Rapier joins the arsenal. Unarmed is no longer a starting option.</li>
@@ -4644,7 +4644,7 @@ const oldRender=renderTributes;renderTributes=function(){oldRender();if(roster.l
 const oldAdmin=loadAdmin;loadAdmin=async function(){await oldAdmin();if(moderator)renderTributes();};$('refreshAdmin').onclick=loadAdmin;
 const oldPublic=loadPublic;loadPublic=async function(){await oldPublic();try{const id=await activeEpisodeSeason();const r=await db.from('seasons').select('season_name').eq('id',id).maybeSingle();seasonLabel.textContent=r.data?.season_name||'Active season';}catch{seasonLabel.textContent='Active season';}};
 $('logoutBtn').addEventListener('click',()=>{generation++;season=null;selected=null;roster=[];ready=false;clearEditor();$('eventList104').replaceChildren();$('eventForm104').hidden=true;controls();});
-for(const n of document.querySelector('footer').childNodes)if(n.nodeType===3)n.textContent=n.textContent.replace('v1.0.3','v1.0.7');controls();loadPublic();if(moderator)loadAdmin();
+controls();loadPublic();if(moderator)loadAdmin();
 })();
 
 </script>
