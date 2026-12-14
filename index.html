@@ -1253,153 +1253,6 @@ adminMsg('Clipboard unavailable.');
 }
 };
 
-async function loadPublic(){
-
-await loadSettings();
-
-const {data,error} = await db
-.from('tributes')
-.select('*')
-.eq('approved',true);
-
-if(error){
-return;
-}
-
-const alive = data.filter(
-t=>t.status==='Alive'||t.status==='Winner'
-);
-
-const fallen = data.filter(
-t=>t.status==='Eliminated'
-);
-
-const counts = document.querySelectorAll('.stats p');
-
-[
-[data.length,'Tributes'],
-[fallen.length,'Eliminated'],
-[alive.length,'Survivors']
-].forEach((item,i)=>{
-counts[i].replaceChildren(
-document.createTextNode(item[0]),
-document.createElement('br'),
-document.createTextNode(item[1])
-);
-});
-
-$('roster').replaceChildren(
-makeElement('h2','Tribute roster')
-);
-
-if(!data.length){
-$('roster').append(
-makeElement('p','No approved tributes yet.')
-);
-}
-
-data.forEach(t=>{
-
-const c = document.createElement('div');
-c.className = 'card';
-
-c.append(makeElement('h3',t.name));
-c.append(makeElement('p',t.background));
-c.append(makeElement('p',t.status));
-
-c.append(makeElement('p',
-`Weapon: ${t.weapon}`
-));
-
-c.append(makeElement('p',
-`Equipment: ${t.equipment}`
-));
-
-const fields = [
-['Strength','strength'],
-['Speed','speed'],
-['Endurance','endurance'],
-['Strategy','strategy'],
-['Stealth','stealth'],
-['Combat Skill','combat_skill'],
-['Survival Skills','survival_skills']
-];
-
-fields.forEach(([label,key])=>{
-c.append(makeElement('div',
-`${label}: ${t[key]}`
-));
-});
-
-$('roster').append(c);
-});
-
-$('leaderboard').replaceChildren(
-makeElement('h2','Leaderboard')
-);
-
-[...data].sort((a,b)=>
-(a.placement??999)-(b.placement??999)
-|| b.eliminations-a.eliminations
-).forEach(t=>{
-$('leaderboard').append(
-makeElement('p',
-`${t.placement??'—'} | ${t.name} | ${
-t.eliminations
-} eliminations | ${t.status}`
-));
-});
-
-$('fallen').replaceChildren(
-makeElement('h2','The fallen')
-);
-
-if(!fallen.length){
-$('fallen').append(
-makeElement('p','No eliminations yet.')
-);
-}
-
-fallen.forEach(t=>{
-$('fallen').append(
-makeElement('p',
-`${t.name} — ${t.placement??'Unranked'}`
-));
-});
-
-const {data:episodes,error:episodeError} = await db
-.from('episodes')
-.select('*')
-.eq('season_id',await activeEpisodeSeason())
-.eq('published',true)
-.order('episode_number');
-
-if(episodeError)return;
-
-$('arena').replaceChildren(
-makeElement('h2','The arena')
-);
-
-if(!episodes.length){
-$('arena').append(
-makeElement('p','No episodes published yet.')
-);
-}
-
-episodes.forEach(e=>{
-const c = document.createElement('div');
-c.className = 'card';
-c.append(makeElement('h3',
-`Episode ${e.episode_number}: ${e.title}`
-));
-c.append(makeElement('pre',e.content));
-$('arena').append(c);
-});
-}
-
-loadPublic();
-checkModerator();
-
 </script>
 
 
@@ -4810,7 +4663,7 @@ const seasonLabel=makeElement('p','');document.querySelector('header .card').pre
 const unwrap=r=>{if(r.error)throw r.error;return r.data;};
 const msg=t=>{$('engineMessage').textContent=t; $('eventMessage104').textContent=t;adminMsg(t);};
 function clearEditor(){for(const id of ['episodeNumber','episodeTitle','episodeContent'])$(id).value='';$('episodeNumber').disabled=false;}
-function controls(){ $('capture104').disabled=busy||!ready||roster.length>0; $('saveEpisode').disabled=busy||!ready; $('publishEpisode').disabled=busy||!ready||!selected||selected.published||!roster.length; newButton.disabled=busy; $('addEvent104').disabled=busy; }
+function controls(){ $('capture104').disabled=busy||!ready||roster.length>0; $('saveEpisode').disabled=busy||!ready; $('publishEpisode').disabled=busy||!ready||!selected||selected.published||!roster.length; newButton.disabled=busy; $('addEvent104').disabled=busy; if($('exportCaptured105'))$('exportCaptured105').disabled=busy||!ready||roster.length<2;if($('importResults105'))$('importResults105').disabled=busy||!ready||!selected||selected.published||roster.length<2; }
 async function run(fn){if(busy||!moderator)return;busy=true;controls();try{await fn();}catch(e){msg(e.message||String(e));}finally{busy=false;controls();}}
 async function guard(){if(!moderator||!unwrap(await db.rpc('is_moderator')))throw Error('Game Master access required.');if(!season||await activeEpisodeSeason()!==season)throw Error('Season changed. Refresh Game Master.');}
 function fillSelect(id){const s=$(id);s.replaceChildren(new Option('Select contender',''));for(const r of roster)s.add(new Option(r.character_name,r.tribute_id));}
@@ -4818,6 +4671,11 @@ function typeFields(){const t=$('eventType104').value;const actor=['KILL','BETRA
 $('eventType104').onchange=typeFields;
 async function renderEvents(){const current=selected;const token=++generation;$('eventList104').replaceChildren();$('eventForm104').hidden=true;$('eventState').textContent=current?(current.published?'Published events are locked.':'Events apply only when published.'):'Save or select a draft first.';controls();if(!current)return;try{const rows=unwrap(await db.from('episode_events').select('*').eq('season_id',season).eq('episode_id',current.id).order('event_order'));if(token!==generation)return;const name=id=>roster.find(r=>r.tribute_id===id)?.character_name||'Unknown';for(const e of rows){const c=document.createElement('div');c.className='card';c.append(makeElement('b',`${e.event_order}. ${e.event_type}`),makeElement('p',`${e.actor_id?name(e.actor_id)+' → ':''}${name(e.target_id)}${e.placement?' · #'+e.placement:''}`));if(e.description)c.append(makeElement('p',e.description));if(!current.published)actionButton(c,'Remove event',()=>run(async()=>{await guard();if(!confirm('Remove this event?'))return;unwrap(await db.from('episode_events').delete().eq('id',e.id).eq('season_id',season).select('id').single());await renderEvents();}));$('eventList104').append(c);}if(!current.published&&roster.length){$('eventForm104').hidden=false;fillSelect('actor104');fillSelect('target104');typeFields();}}catch(e){if(token===generation)msg(e.message);}}
 $('addEvent104').onclick=()=>run(async()=>{await guard();if(!selected||selected.published)throw Error('Select a draft.');const t=$('eventType104').value,target=$('target104').value,actor=['KILL','BETRAYAL','REVIVAL'].includes(t)?$('actor104').value||null:null;const placement=t==='VICTORY'?1:t==='PLACEMENT'?Number($('place104').value):null;if(!target||(['KILL','BETRAYAL'].includes(t)&&(!actor||actor===target))||(t==='PLACEMENT'&&(!Number.isInteger(placement)||placement<2||placement>roster.length)))throw Error('Complete valid event fields.');const rows=unwrap(await db.from('episode_events').select('event_order').eq('episode_id',selected.id).order('event_order',{ascending:false}).limit(1));unwrap(await db.from('episode_events').insert({season_id:season,episode_id:selected.id,event_order:(rows[0]?.event_order||0)+1,event_type:t,actor_id:actor,target_id:target,placement,description:$('description104').value.trim()||null}));$('description104').value='';await renderEvents();msg('Event saved privately.');});
+const productionPanel=document.createElement('div');productionPanel.className='card';productionPanel.innerHTML=`<h3>Production engine</h3><p>Capture the roster first, then download its private JSON. Save and select an episode draft before importing its results.</p><button id="exportCaptured105">Download captured roster</button><label for="productionFile105">Private episode results JSON</label><input id="productionFile105" type="file" accept=".json,application/json"><button id="importResults105">Import results into selected draft</button><p id="productionMessage105" role="status"></p>`;panel.after(productionPanel);
+$('exportTributes').hidden=true;
+$('exportCaptured105').onclick=()=>run(async()=>{await guard();const active=season;const g=unwrap(await db.from('game_settings').select('active_season_id,game_mode,registration_open,betrayal_allowed,max_tributes').eq('id',1).single());if(g.active_season_id!==active||g.registration_open!==false||g.game_mode!=='Solos')throw Error('Capture a closed Solos roster first.');const rows=unwrap(await db.from('season_contenders').select('tribute_id,career_id,character_build').eq('season_id',active).order('tribute_id'));if(rows.length<2||rows.length>Math.min(24,g.max_tributes))throw Error('Invalid captured roster size.');if(rows.some(r=>r.character_build?.id!==r.tribute_id||r.character_build?.career_id!==r.career_id))throw Error('Captured identity mismatch.');await guard();const payload={season_id:active,mode:g.game_mode,registration_open:g.registration_open,betrayal_allowed:g.betrayal_allowed,max_contenders:g.max_tributes,captured_count:rows.length,roster:rows.map(r=>r.character_build)};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`captured-${active}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);msg('Private captured roster downloaded.');});
+$('importResults105').onclick=()=>run(async()=>{await guard();if(!selected||selected.published)throw Error('Select an unpublished saved draft.');const file=$('productionFile105').files[0];if(!file||file.size>1000000)throw Error('Select a results JSON file under 1 MB.');const payload=JSON.parse((await file.text()).replace(/^\uFEFF/,''));if(payload.visibility!=='PRIVATE'||payload.seasonId!==season||payload.episodeNumber!==selected.episode_number||!Array.isArray(payload.events))throw Error('Results do not match selected draft.');if(!confirm(`Import ${payload.events.length} private events into episode ${selected.episode_number}? This does not publish.`))return;await guard();const result=unwrap(await db.rpc('import_production_episode',{p_payload:payload}));if(result?.success!==true)throw Error('Import not confirmed. Refresh before retrying.');$('productionFile105').value='';await renderEvents();msg(`Imported ${result.imported_events} private events. Review before publishing.`);});
+$('logoutBtn').addEventListener('click',()=>{$('productionFile105').value='';$('productionMessage105').textContent='';});
 $('capture104').onclick=()=>run(async()=>{await guard();if(!confirm('Freeze the approved roster and close registration? This cannot be undone through the editor.'))return;unwrap(await db.rpc('capture_season_roster',{p_expected_season_id:season}));msg('Roster captured.');await loadAdmin();await loadPublic();});
 async function toggle(e){await guard();if(!e.published&&!roster.length)throw Error('Capture the roster first.');if(!confirm(e.published?'Unpublish and replay remaining results?':'Publish saved episode and apply its events?'))return;unwrap(await db.from('episodes').update({published:!e.published}).eq('id',e.id).eq('season_id',season).eq('published',e.published).select('id').single());msg(e.published?'Episode unpublished.':'Episode published.');await loadAdmin();await loadPublic();}
 loadAdminEpisodes=async function(){if(!moderator)return;ready=false;controls();try{const active=await activeEpisodeSeason();if(active!==season){season=active;selected=null;clearEditor();}episodeEditorSeason=active;const [r,e]=await Promise.all([db.from('season_contenders').select('tribute_id,character_name').eq('season_id',active).order('character_name'),db.from('episodes').select('*').eq('season_id',active).order('episode_number')]);roster=unwrap(r);const rows=unwrap(e);if(!moderator)return;ready=true;$('engineState').textContent=roster.length?`${roster.length} contenders captured · roster locked`:'Roster not captured';if(selected)selected=rows.find(x=>x.id===selected.id)||null;$('adminEpisodes').replaceChildren();for(const x of rows){const c=document.createElement('div');c.className='card';c.append(makeElement('b',`Episode ${x.episode_number}: ${x.title}`),makeElement('p',x.published?'Published':'Draft'));actionButton(c,'Edit episode',()=>{if(busy)return;selected=x;$('episodeNumber').value=x.episode_number;$('episodeNumber').disabled=true;$('episodeTitle').value=x.title;$('episodeContent').value=x.content;renderEvents();$('episodeNumber').scrollIntoView();});actionButton(c,x.published?'Unpublish':'Publish saved draft',()=>run(()=>toggle(x)));if(!x.published)actionButton(c,'Delete draft',()=>run(async()=>{await guard();if(!confirm('Delete this draft and its private events permanently?'))return;unwrap(await db.from('episodes').delete().eq('id',x.id).eq('season_id',season).eq('published',false).select('id').single());if(selected?.id===x.id){selected=null;clearEditor();}await loadAdminEpisodes();msg('Draft deleted.');}));$('adminEpisodes').append(c);}await renderEvents();}catch(e){ready=false;msg(e.message);}finally{controls();}};
@@ -4827,7 +4685,7 @@ const oldRender=renderTributes;renderTributes=function(){oldRender();if(roster.l
 const oldAdmin=loadAdmin;loadAdmin=async function(){await oldAdmin();if(moderator)renderTributes();};$('refreshAdmin').onclick=loadAdmin;
 const oldPublic=loadPublic;loadPublic=async function(){await oldPublic();try{const id=await activeEpisodeSeason();const r=await db.from('seasons').select('season_name').eq('id',id).maybeSingle();seasonLabel.textContent=r.data?.season_name||'Active season';}catch{seasonLabel.textContent='Active season';}};
 $('logoutBtn').addEventListener('click',()=>{generation++;season=null;selected=null;roster=[];ready=false;clearEditor();$('eventList104').replaceChildren();$('eventForm104').hidden=true;controls();});
-for(const n of document.querySelector('footer').childNodes)if(n.nodeType===3)n.textContent=n.textContent.replace('v1.0.3','v1.0.4');controls();loadPublic();if(moderator)loadAdmin();
+for(const n of document.querySelector('footer').childNodes)if(n.nodeType===3)n.textContent=n.textContent.replace('v1.0.3','v1.0.5');controls();loadPublic();if(moderator)loadAdmin();
 })();
 
 </script>
