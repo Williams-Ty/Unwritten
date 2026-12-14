@@ -210,7 +210,7 @@ I voluntarily participate in this fictional game and will use fictional characte
 
 <footer>
 
-<span id="releaseVersion">UNOFFICIAL FICTIONAL SIMULATION · UNWRITTEN · v1.0.10-roster</span>
+<span id="releaseVersion">UNOFFICIAL FICTIONAL SIMULATION · UNWRITTEN · v1.0.10-simulation</span>
 
 </footer>
 
@@ -4654,6 +4654,46 @@ $('mobileTest109').onclick=()=>run(async()=>{
 $('logoutBtn').addEventListener('click',()=>{$('mobileStatus109').textContent='';});
 const rosterCheck=actionButton(mobilePanel,'Check production roster',()=>run(async()=>{const status=$('mobileStatus109');status.textContent='Checking captured roster…';try{const payload=await retrieveCapturedRoster();const saved=unwrap(await db.rpc('get_competition_simulation',{p_season_id:payload.season_id}));await guard();status.textContent=`PASS · ${payload.captured_count} captured contenders · ${saved?'Saved simulation exists':'No saved simulation'} · No data changed.`;}catch(e){status.textContent='Roster check: '+e.message;}}));
 
+
+const officialPanel=document.createElement('div');officialPanel.className='card';
+officialPanel.innerHTML=`<h3>Official competition</h3><p>Private storage · Manual publishing</p><label for="officialArena110">Arena template</label><select id="officialArena110">${['Random','The Fallen Kingdom','The Forgotten Wilds','The Frozen Expanse','The Shattered Dunes','The Drowned City'].map(a=>`<option>${a}</option>`).join('')}</select><button id="officialSim110">Simulate competition</button><button id="officialRecover110">Recover saved simulation</button><p id="officialStatus110" role="status" aria-live="polite"></p>`;
+mobilePanel.after(officialPanel);
+let official=null;
+async function recoverOfficial(active){
+ await guard();if(season!==active)throw Error('Season changed.');
+ const saved=unwrap(await db.rpc('get_competition_simulation',{p_season_id:active}));
+ await guard();if(season!==active)throw Error('Season changed.');
+ if(!saved){official=null;return false;}
+ const data=JSON.parse(saved.simulation_source),plan=saved.episode_plan;
+ if(saved.season_id!==active||saved.engine_version!=='1.0.5'||data.engineVersion!==saved.engine_version||data.competition.seasonId!==active||plan.seasonId!==active||plan.episodeCount!==saved.episode_count||data.competition.startingCount!==saved.contender_count)throw Error('Saved simulation metadata mismatch.');
+ const engine=await import('./unwritten-engine.js');
+ for(let i=1;i<=plan.episodeCount;i++)engine.getEpisodeData(data,plan,i);
+ await guard();if(season!==active)throw Error('Season changed.');
+ official={active,data,plan};return true;
+}
+function officialSummary(){return `Saved simulation recovered · ${official.data.competition.startingCount} contenders · ${official.plan.episodeCount} episodes · Private.`;}
+function officialAction(simulate){return run(async()=>{
+ const status=$('officialStatus110'),buttons=[$('officialSim110'),$('officialRecover110'),$('officialArena110')];buttons.forEach(b=>b.disabled=true);official=null;
+ let active=null,saveAttempted=false;
+ try{await guard();active=season;status.textContent='Checking private storage…';
+ if(await recoverOfficial(active)){status.textContent=officialSummary();return;}
+ if(!simulate){status.textContent='No saved simulation for this season.';return;}
+ const payload=await retrieveCapturedRoster();if(payload.season_id!==active)throw Error('Season changed.');
+ const meta=unwrap(await db.from('seasons').select('season_name,completed').eq('id',active).single());if(meta.completed)throw Error('Season completed.');
+ const arena=$('officialArena110').value;
+ if(!confirm(`Run and permanently save the official simulation for ${meta.season_name} with ${payload.captured_count} contenders?`)){status.textContent='Cancelled.';return;}
+ status.textContent='Simulating…';const engine=await import('./unwritten-engine.js');await new Promise(r=>setTimeout(r,50));
+ const {data,plan}=engine.simulateCompetition(payload,meta.season_name,arena);
+ if(data.engineVersion!=='1.0.5')throw Error('Unexpected engine version.');
+ await guard();if(season!==active)throw Error('Season changed.');
+ saveAttempted=true;status.textContent='Saving official simulation…';
+ const result=unwrap(await db.rpc('save_competition_simulation',{p_season_id:active,p_engine_version:data.engineVersion,p_simulation_source:JSON.stringify(data),p_episode_plan:plan}));
+ if(result?.success!==true)throw Error('Save not confirmed.');
+ if(!await recoverOfficial(active))throw Error('Saved simulation not recovered.');status.textContent=officialSummary();
+ }catch(e){official=null;status.textContent=(saveAttempted?'Save attempted. Recover before retrying: ':'Competition check: ')+(e.message||String(e));}finally{buttons.forEach(b=>b.disabled=false);}
+ });}
+$('officialSim110').onclick=()=>officialAction(true);$('officialRecover110').onclick=()=>officialAction(false);
+$('logoutBtn').addEventListener('click',()=>{official=null;$('officialStatus110').textContent='';});
 
 $('exportTributes').hidden=true;
 async function retrieveCapturedRoster(){await guard();const active=season;const g=unwrap(await db.from('game_settings').select('active_season_id,game_mode,registration_open,betrayal_allowed,max_tributes').eq('id',1).single());if(g.active_season_id!==active||g.registration_open!==false||g.game_mode!=='Solos')throw Error('Capture a closed Solos roster first.');const rows=unwrap(await db.from('season_contenders').select('tribute_id,career_id,character_build').eq('season_id',active).order('tribute_id'));if(rows.length<2||rows.length>Math.min(24,g.max_tributes))throw Error('Invalid captured roster size.');if(rows.some(r=>r.character_build?.id!==r.tribute_id||r.character_build?.career_id!==r.career_id))throw Error('Captured identity mismatch.');await guard();return {season_id:active,mode:g.game_mode,registration_open:g.registration_open,betrayal_allowed:g.betrayal_allowed,max_contenders:g.max_tributes,captured_count:rows.length,roster:rows.map(r=>r.character_build)};}
