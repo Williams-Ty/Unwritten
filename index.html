@@ -401,12 +401,141 @@ body[data-mode="home"] #modeHub .cards button strong {
 }
 
 </style>
+<style id="uw-inner-page-headers">
+/* Inner mode pages only. The approved homepage styles are unchanged. */
+#uwArenaHero .arena-hero {
+  --uw-mode-tone: #ef8290;
+  --uw-mode-ink: #180d14;
+  --uw-mode-image: url("./arena-standoff-wide.webp");
+  --uw-mode-position: 73% 19%;
+}
+#legacy61 .archives-hero {
+  --uw-mode-tone: #91bfff;
+  --uw-mode-ink: #0d1626;
+  --uw-mode-image: url("./chronicles-card-wide.webp");
+  --uw-mode-position: 67% 54%;
+}
+#unwrittenLegacy .legacy-hero {
+  --uw-mode-tone: #bca1fa;
+  --uw-mode-ink: #140e22;
+  --uw-mode-image: url("./legacy-card-wide.webp");
+  --uw-mode-position: 69% 8%;
+}
+#uwArenaHero .arena-hero,
+#legacy61 .archives-hero,
+#unwrittenLegacy .legacy-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  box-sizing: border-box;
+  min-height: clamp(20rem, 40vw, 32rem);
+  padding: clamp(1.25rem, 5vw, 4rem);
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: .55rem;
+  border: 1px solid color-mix(in srgb, var(--uw-mode-tone) 55%, #141723);
+  border-radius: .75rem;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--uw-mode-ink) 88%, transparent),
+      color-mix(in srgb, var(--uw-mode-ink) 53%, transparent) 49%, transparent 84%),
+    linear-gradient(0deg, #080a10c9 0%, transparent 56%),
+    var(--uw-mode-image) var(--uw-mode-position) / cover no-repeat,
+    var(--uw-mode-ink);
+  box-shadow: inset 0 0 3rem #0709116b, 0 .75rem 2.5rem #06070d54;
+}
+#uwArenaHero .arena-hero::after,
+#legacy61 .archives-hero::after,
+#unwrittenLegacy .legacy-hero::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: clamp(1.25rem, 5vw, 4rem);
+  bottom: 0;
+  width: min(13rem, 45%);
+  height: 2px;
+  background: linear-gradient(90deg, var(--uw-mode-tone), transparent);
+}
+#uwArenaHero .mode-hero h1,
+#legacy61 .mode-hero h1,
+#unwrittenLegacy .mode-hero h1 {
+  max-width: 100%;
+  margin: .25rem 0;
+  color: #f2eff7;
+  font: 400 clamp(1.55rem, 5.6vw, 4.9rem)/1.13 "Unwritten Display Fallback", Georgia, serif;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: 0 3px 20px #000, 0 2px 3px #09090f;
+}
+#uwArenaHero .eyebrow,
+#legacy61 .eyebrow,
+#unwrittenLegacy .eyebrow {
+  display: inline-block;
+  padding: .23rem .63rem;
+  color: var(--uw-mode-tone);
+  background: #090b16c2;
+  border: 1px solid color-mix(in srgb, var(--uw-mode-tone) 50%, #171b26);
+  border-radius: .2rem;
+  font-size: .74rem;
+  font-weight: 750;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+#uwArenaHero .mode-hero p,
+#legacy61 .mode-hero p,
+#unwrittenLegacy .mode-hero p {
+  max-width: 40ch;
+  margin: 0;
+  color: #edf0f8;
+  line-height: 1.55;
+  text-shadow: 0 2px 8px #000, 0 1px 3px #080810;
+}
+#legacy61, #unwrittenLegacy {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+#uwArenaHero, #legacy61, #unwrittenLegacy { margin: .5rem 0 1rem; }
+#unwrittenLegacy #backArena {
+  width: auto;
+  min-height: 44px;
+  margin-top: .65rem;
+  border-color: #bca1faa6;
+  background: #1b1229e6;
+  color: #f1e9ff;
+}
+body[data-mode="arena"] #nav button:not([hidden]),
+#legacy61 > .legacyGrid61 > button {
+  min-height: 44px;
+  border-color: color-mix(in srgb, var(--accent) 48%, #2c354c);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 11%, #151a28), #111520);
+}
+body[data-mode="arena"] #nav button:hover:not([hidden]),
+#legacy61 > .legacyGrid61 > button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+@media (max-width: 650px) {
+  #uwArenaHero .arena-hero,
+  #legacy61 .archives-hero,
+  #unwrittenLegacy .legacy-hero {
+    min-height: 21rem;
+    align-content: end;
+    background:
+      linear-gradient(0deg, var(--uw-mode-ink) 0%, color-mix(in srgb, var(--uw-mode-ink) 72%, transparent) 36%, transparent 76%),
+      var(--uw-mode-image) var(--uw-mode-position) / cover no-repeat,
+      var(--uw-mode-ink);
+  }
+}
+</style>
 </head>
 <body data-mode="home">
 <main>
 
 <header class="uw-header"><button id="uwBrand" type="button">UNWRITTEN</button><div class="card" hidden><b>Loading season…</b><div class="stats"><p>—<br>Contenders</p><p>—<br>Eliminated</p><p>—<br>Survivors</p></div></div></header>
-<button id="uwHome" hidden>‹ Home</button><div id="modeHub"><section class="hero"><span class="label">UNWRITTEN</span><h1>Every season writes a legend.</h1><p>Build a contender. Enter the Arena. Follow the story.</p><aside class="dispatch" aria-label="Season Dispatch"><span>Season Dispatch</span><div>Build your contender. The simulation decides what happens. The story reveals it one episode at a time.</div></aside></section><section class="cards" aria-label="Game modes"><button class="card arena" id="modeArena"><strong>Arena</strong><span>Enter the Arena</span></button><button class="card chronicles" id="modeChronicles"><strong>Chronicles</strong><span>Find past seasons</span></button><button class="card legacy" id="modeLegacy"><strong>Legacy</strong><span>Coming later</span></button></section></div><div id="uwArenaHero" class="uw-design arena" hidden><div class="mode-hero arena-hero"><div class="eyebrow">CURRENT SEASON</div><h1>The Arena</h1><p>Build a contender. Follow the season as it unfolds.</p></div></div>
+<button id="uwHome" hidden>‹ Home</button><div id="modeHub"><section class="hero"><span class="label">UNWRITTEN</span><h1>Every season writes a legend.</h1><p>Build a contender. Enter the Arena. Follow the story.</p><aside class="dispatch" aria-label="Season Dispatch"><span>Season Dispatch</span><div>Build your contender. The simulation decides what happens. The story reveals it one episode at a time.</div></aside></section><section class="cards" aria-label="Game modes"><button class="card arena" id="modeArena"><strong>Arena</strong><span>Enter the Arena</span></button><button class="card chronicles" id="modeChronicles"><strong>Chronicles</strong><span>Find past seasons</span></button><button class="card legacy" id="modeLegacy"><strong>Legacy</strong><span>Coming later</span></button></section></div><div id="uwArenaHero" class="uw-design arena" hidden><div class="mode-hero arena-hero"><div class="eyebrow">CURRENT SEASON</div><h1>The Arena</h1><p>Build your contender. Follow the fights, the fallout, and the story as it unfolds.</p></div></div>
 
 <nav id="nav" hidden></nav>
 
@@ -3503,7 +3632,8 @@ loadPublic();
     legacy.id = 'legacy61';
     legacy.hidden = true;
 
-    document.querySelector('main').append(legacy);
+    const archiveMain = document.querySelector('main');
+    archiveMain.insertBefore(legacy, archiveMain.querySelector(':scope > footer'));
 
     const nav = document.getElementById('nav');
 
@@ -3550,7 +3680,7 @@ loadPublic();
     const menu = node('div', undefined, 'legacyGrid61');
     const body = node('div');
 
-    const hero=node('div',undefined,'uw-design chronicles'); hero.innerHTML='<div class="mode-hero archives-hero"><div class="eyebrow">THE SEASON ARCHIVE</div><h1>Chronicles</h1><p>Past stories, standout careers, and the contenders who won it all.</p></div>'; legacy.append(hero, menu, body);
+    const hero=node('div',undefined,'uw-design chronicles'); hero.innerHTML='<div class="mode-hero archives-hero"><div class="eyebrow">THE SEASON ARCHIVE</div><h1>Chronicles</h1><p>The games end. The legends stay. Explore past seasons, standout careers, and the Hall of Champions.</p></div>'; legacy.append(hero, menu, body);
 
     let careers = [];
     let champions = [];
@@ -4663,8 +4793,8 @@ const main=document.querySelector('main');
 const nav=$('nav');
 const legacy=document.createElement('section');
 legacy.id='unwrittenLegacy'; legacy.hidden=true;
-legacy.innerHTML='<h2>Legacy</h2><p>An endless AI-driven role-playing adventure. Coming in a future update.</p><button id="backArena">Return to Arena</button>';
-main.append(legacy);
+legacy.innerHTML='<div class="uw-design"><div class="mode-hero legacy-hero"><div class="eyebrow">COMING LATER</div><h1>Legacy</h1><p>One life. Your choices. An endless story waiting beyond the gate.</p><button id="backArena" type="button">Return to Arena</button></div></div>';
+main.insertBefore(legacy, main.querySelector(':scope > footer'));
 const mode=$('modeHub');
 const chron=[...nav.querySelectorAll('button')].find(b=>b.textContent.includes('CHRONICLES'));
 const broadcast=[...nav.querySelectorAll('button')].find(b=>b.textContent.trim()==='Arena');
@@ -4687,8 +4817,15 @@ function arena() {
 }
 home.onclick=()=>{hideAll();page('home');};
 $('modeArena').onclick=arena; $('backArena').onclick=arena;
-$('modeLegacy').onclick=()=>{hideAll();page('legacy');legacy.hidden=false;};
-$('modeChronicles').onclick=()=>{if(chron){hideAll();chron.click();page('chronicles');}};
+function showModeTop(name) {
+  requestAnimationFrame(() => {
+    if (document.body.dataset.mode === name) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  });
+}
+$('modeLegacy').onclick=()=>{hideAll();page('legacy');legacy.hidden=false;showModeTop('legacy');};
+$('modeChronicles').onclick=()=>{if(chron){hideAll();chron.click();page('chronicles');showModeTop('chronicles');}};
 nav.addEventListener('click',()=>{legacy.hidden=true;page('arena');});
 const modLink=adminLink;
 modLink.addEventListener('click',()=>{hideAll();admin.hidden=false;page('moderator');admin.scrollIntoView();});
