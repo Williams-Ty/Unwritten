@@ -295,6 +295,112 @@ header h1,h2,h3,#modeHub strong{font-family:'Cinzel Decorative',Georgia,serif;fo
 }
 #legacy61 .legacyGrid61{margin:16px 0}#legacy61 .card,#arena .reader61{background:#121724;border:1px solid var(--edge);border-radius:.55rem}#legacy61 .card h2,#legacy61 .card h3{font-family:Georgia,serif}#arena,#legacy61{padding:clamp(12px,3vw,24px)}#arena .readerControls61 button{width:auto;flex:1 1 100px}#uwHome{margin:8px 0;width:auto}#uwArenaHero{margin-bottom:12px}#modeHub .hero p{color:#e0e4ee}@media(max-width:650px){#modeHub .cards button{min-height:5.9rem}#modeHub .hero{min-height:32rem}}
 </style>
+<style id="uw-homepage-artwork">
+/* Paste at the END of the existing <style> block in index.html.
+   Put all four wide WebPs beside index.html. Homepage only. */
+body[data-mode="home"] {
+  min-height: 100vh;
+  isolation: isolate;
+}
+body[data-mode="home"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #0b0d16de 0%, #0b0d1691 34%, transparent 77%),
+    linear-gradient(0deg, #0a0c11d1 0%, transparent 64%),
+    url("arena-wide.webp") 54% 42% / cover no-repeat,
+    #0a0c11;
+}
+body[data-mode="home"] main,
+body[data-mode="home"] #modeHub,
+body[data-mode="home"] #modeHub .hero,
+body[data-mode="home"] #modeHub .cards {
+  background: transparent;
+}
+body[data-mode="home"] #modeHub .hero::before {
+  content: none;
+}
+#modeHub .hero h1 {
+  font-size: clamp(2rem, 6vw, 5.4rem);
+  line-height: 1.06;
+  max-width: min(100%, 13ch);
+  overflow-wrap: break-word;
+}
+@media (max-width: 650px) {
+  body[data-mode="home"]::before {
+    background:
+      linear-gradient(0deg, #0a0c11e8 4%, #1012198c 54%, #10121924 92%),
+      url("arena-wide.webp") 61% center / cover no-repeat,
+      #0a0c11;
+  }
+  #modeHub .hero h1 { max-width: 100%; }
+}
+
+/* Homepage mode cards only. Keep the original button IDs and click handlers. */
+#modeHub #modeArena { --home-art: url("arena-card-wide.webp"); }
+#modeHub #modeChronicles { --home-art: url("chronicles-card-wide.webp"); }
+#modeHub #modeLegacy { --home-art: url("legacy-card-wide.webp"); }
+#modeHub #modeArena,
+#modeHub #modeChronicles,
+#modeHub #modeLegacy {
+  display: grid;
+  align-content: center;
+  gap: .35rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  padding: clamp(.8rem, 2vw, 1.25rem);
+  background:
+    linear-gradient(90deg, #10131bed 0%, #10131bb8 30%, #10131b0d 82%),
+    var(--home-art) center / contain no-repeat,
+    #10131b;
+}
+#modeHub .cards button strong {
+  font-size: clamp(1rem, 2vw, 1.6rem);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+#modeHub .cards button span {
+  margin-top: 0;
+}
+#modeHub .cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 760px) {
+  #modeHub .cards { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Self-hosted Cinzel Decorative. */
+@font-face {
+  font-family: "Unwritten Display Fallback";
+  src: url("cinzel-decorative.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+body[data-mode="home"] {
+  --uw-display: "Unwritten Display Fallback", Georgia, serif;
+}
+body[data-mode="home"] .uw-header #uwBrand,
+body[data-mode="home"] #modeHub .hero h1,
+body[data-mode="home"] #modeHub .cards button strong {
+  font-family: var(--uw-display);
+  font-weight: 400;
+  font-synthesis: none;
+}
+body[data-mode="home"] #modeHub .hero h1 {
+  line-height: 1.13;
+  letter-spacing: 0;
+}
+body[data-mode="home"] #modeHub .cards button strong {
+  letter-spacing: 0;
+}
+
+</style>
 </head>
 <body data-mode="home">
 <main>
@@ -4569,7 +4675,16 @@ const statsCard=document.querySelector('header .card');
 const home=$('uwHome'); $('uwBrand').onclick=()=>home.click();
 function hideAll(){main.querySelectorAll(':scope > section').forEach(s=>{s.hidden=true;s.style.removeProperty('display');});}
 function page(name){mode.hidden=name!=='home';home.hidden=name==='home';statsCard.hidden=name!=='arena';$('uwArenaHero').hidden=name!=='arena';nav.hidden=name!=='arena';theme(name);}
-function arena(){hideAll();page('arena');nav.querySelector('button').click();}
+function arena() {
+  hideAll();
+  page('arena');
+  nav.querySelector('button').click();
+  requestAnimationFrame(() => {
+    if (document.body.dataset.mode === 'arena') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  });
+}
 home.onclick=()=>{hideAll();page('home');};
 $('modeArena').onclick=arena; $('backArena').onclick=arena;
 $('modeLegacy').onclick=()=>{hideAll();page('legacy');legacy.hidden=false;};
