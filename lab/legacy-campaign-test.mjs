@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {campaign,restore} from './legacy-campaign.mjs';
+const stats={strength:15,speed:15,endurance:15,strategy:15,stealth:15,combat_skill:15,survival_skills:10};
+const game=campaign();
+const first={type:'birth',name:'Vale',stats,birthPerk:'Pathfinder',inheritance:[]};
+game.act(first);
+game.act({...first,name:'Reed',birthPerk:'Calm',inheritance:[{id:0,perk:'Pathfinder'}]});
+const change={type:'respec',id:1,stats:{...stats,strength:10,survival_skills:15}};
+game.act(change);
+const trip=(id,choice)=>({type:'travel',id,choice});
+game.act(trip(0,'ferry'));
+game.act(trip(1,'ford'));
+assert.equal(game.view(0).location,'harbor');
+assert.equal(game.view(1).location,'ridge');
+const save=game.save(), copy=restore(save);
+assert.equal(copy.save(),save);
+assert.deepEqual(copy.view(1),game.view(1));
+assert.throws(()=>copy.act(change));
+assert.throws(()=>copy.act(trip(1,'trade')));
+assert.throws(()=>copy.act(trip(1,'constructor')));
+assert.equal(copy.save(),save);
+assert.equal(copy.act(trip(1,'forage')).level,2);
+assert.equal(copy.act(trip(1,'race')).location,'crossing');
+assert.equal(game.save(),save);
+for(const broken of ['{',save.replace('"version":1','"version":2'),save.replace('"perk":"Pathfinder"','"perk":"Fake"'),save.replace('"ford"','"trade"'),save.replace('"strength":15','"strength":25'),save.replace('"log":','"xp":999,"log":')]){
+ assert.throws(()=>restore(broken));
+}
+console.log('Campaign replay, branching, respec, isolation and malformed saves passed');
+const padded=campaign();
+padded.act({...first,name:' '.repeat(1800)+'Vale',birthPerk:' Pathfinder '});
+assert.ok(padded.save().length<500);
+assert.equal(restore(padded.save()).view(0).name,'Vale');
