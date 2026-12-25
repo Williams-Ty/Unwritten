@@ -511,6 +511,11 @@ body[data-mode="arena"] #nav button:not([hidden]),
 #legacy61 > .legacyGrid61 button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 #legacy61 .cinema61 video{display:block;width:100%;max-height:68vh;border-radius:.5rem;background:#070910}
 #legacy61 .cinema61 h3{overflow-wrap:anywhere}
+#legacy61 .cinema-list61{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.75rem;margin:1rem 0}
+#legacy61 .cinema-list61 button{display:grid;gap:.55rem;align-content:start;text-align:left;overflow-wrap:anywhere;min-height:44px}
+#legacy61 .cinema-list61 img{object-fit:cover;width:100%;aspect-ratio:16/9;border-radius:.3rem}
+#legacy61 .cinema-list61 button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#142235}
+#legacy61 .cinema-list61 button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #legacy61 > .legacyGrid61 > button {
   min-height: 44px;
   border-color: color-mix(in srgb, var(--accent) 48%, #2c354c);
@@ -3952,14 +3957,16 @@ checkModerator();
 
     // Public catalog. Add only videos cleared for publication.
     // Each entry has title, season and src (relative MP4 path or direct HTTPS MP4 URL).
+    // Optional thumbnail is a relative or HTTPS JPG, PNG, WebP or AVIF.
     const cinematicCatalog = [
     ];
 
-    function clipUrl61(src){
+    function clipUrl61(src,thumbnail=false){
         if(typeof src!=='string'||!src.trim())return null;
         try{
             const url=new URL(src,document.baseURI);
-            if(url.username||url.password||!/[.]mp4$/i.test(url.pathname))return null;
+            const allowed=thumbnail?/[.](?:jpe?g|png|webp|avif)$/i:/[.]mp4$/i;
+            if(url.username||url.password||!allowed.test(url.pathname))return null;
             if(url.protocol==='https:' ||
               (['http:','file:'].includes(url.protocol) && url.protocol===location.protocol && url.origin===location.origin))
                 return url.href;
@@ -3990,17 +3997,25 @@ checkModerator();
             return;
         }
         const stage=node('div',undefined,'card cinema61');
-        const label=node('label','Choose a fight');
-        label.htmlFor='cinemaChoice61';
+        const label=node('label','Filter by season');
+        label.htmlFor='cinemaSeason61';
         const select=node('select');
         select.id=label.htmlFor;
-        clips.forEach((clip,i)=>select.add(new Option(
-            [clip.season,clip.title].filter(Boolean).join(' · '),String(i))));
+        const seasonName=c=>String(c.season??'').trim();
+        const seasons=[...new Set(clips.map(seasonName).filter(Boolean))];
+        select.add(new Option('All seasons',''));
+        for(const season of seasons)select.add(new Option(season,season));
+        const gallery=node('div',undefined,'cinema-list61');
+        gallery.setAttribute('role','group');
+        gallery.setAttribute('aria-label','Choose a fight');
         const screen=node('div');
-        function show(){
+        screen.id='cinemaPlayer61';
+        function show(clip,chosen){
             pauseCinema61();
-            const clip=clips[select.selectedIndex];
+            for(const button of gallery.children)button.setAttribute('aria-pressed',String(button===chosen));
+            const poster=clipUrl61(clip.thumbnail,true);
             const video=node('video');
+            if(poster)video.poster=poster;
             video.controls=true;
             video.playsInline=true;
             video.preload='none';
@@ -4009,12 +4024,37 @@ checkModerator();
             status.setAttribute('role','status');
             video.onerror=()=>{status.textContent='This video could not be loaded. Try again later.';};
             video.src=clipUrl61(clip.src);
-            screen.replaceChildren(node('h3',clip.title),video,status);
+            const title=node('h3',clip.title);
+            title.setAttribute('aria-live','polite');
+            screen.replaceChildren(title,video,status);
         }
-        select.onchange=show;
-        stage.append(label,select,screen);
+        function filter(){
+            gallery.replaceChildren();
+            const season=seasons[select.selectedIndex-1];
+            const matches=clips.filter(c=>!season||seasonName(c)===season);
+            for(const clip of matches){
+                const button=btn('',()=>show(clip,button));
+                button.setAttribute('aria-controls',screen.id);
+                const poster=clipUrl61(clip.thumbnail,true);
+                if(poster){
+                    const image=node('img');
+                    image.alt=''; // Adjacent visible text names the same fight.
+                    image.loading='lazy';
+                    image.referrerPolicy='no-referrer';
+                    image.onerror=()=>image.remove();
+                    image.src=poster;
+                    button.append(image);
+                }
+                if(seasonName(clip))button.append(node('small',seasonName(clip)));
+                button.append(node('strong',clip.title));
+                gallery.append(button);
+            }
+            show(matches[0],gallery.children[0]);
+        }
+        select.onchange=filter;
+        stage.append(label,select,gallery,screen);
         body.append(stage);
-        show();
+        filter();
     }
 
     const views = {
