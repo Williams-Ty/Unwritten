@@ -545,6 +545,13 @@ body[data-mode="arena"] #nav button:hover:not([hidden]),
 #engineNotice113 span{flex:1;overflow-wrap:anywhere}
 #engineNotice113 button{width:auto;flex:none;padding:8px;margin:0}
 </style>
+<style>
+#buildCompare summary{font-weight:700;cursor:pointer;padding:.7rem 0;color:var(--accent)}
+#buildCompare table{width:100%;font-size:clamp(.8rem,3vw,1rem);font-variant-numeric:tabular-nums;border-collapse:collapse}
+#buildCompare caption{text-align:left;padding-bottom:.6rem;color:#cbd5e1}
+#buildCompare th,#buildCompare td{padding:.5rem .2rem;text-align:right;border-bottom:1px solid #364459}
+#buildCompare th:first-child{text-align:left}
+</style>
 </head>
 <body data-mode="home">
 <main>
@@ -577,6 +584,24 @@ body[data-mode="arena"] #nav button:hover:not([hidden]),
 <h2>Loadout & personality</h2>
 
 <div id="choices"></div>
+<details id="buildCompare" class="card">
+<summary>Compare weapon proficiency</summary>
+<p id="buildSummary"></p>
+<p id="weaponMix"></p>
+<p>Scores use your final attributes, including height and background bonuses. Combat also depends on range, matchups and other conditions.</p>
+<button type="button" id="pinBuild">Pin this build</button>
+<button type="button" id="clearBuild" hidden>Clear pinned build</button>
+<p id="pinnedSummary" role="status"></p>
+<div style="overflow-x:auto">
+<table>
+<caption>✓ Selected weapon · Change from pinned build</caption>
+<thead><tr><th scope="col">Weapon</th><th scope="col">Now</th><th scope="col">Pinned</th><th scope="col">Change</th></tr></thead>
+<tbody id="buildRows"></tbody>
+</table>
+</div>
+<small>The comparison stays on this page until you clear it or reload.</small>
+</details>
+
 
 <label>
 
@@ -946,8 +971,63 @@ return bg[+$('background').value][2].map(
 
 }
 
-function refresh(){
+// Keep the builder independent of the simulation bundle at page load.
+// lab/build-test.mjs checks each weight against engine 1.0.5.
+const builderWeights={"Katana": [30, 25, 10, 5, 0, 30, 0], "Spear": [20, 20, 10, 15, 0, 35, 0], "Bow": [10, 10, 10, 20, 15, 35, 0], "Daggers": [10, 30, 5, 5, 20, 30, 0], "Axe": [45, 10, 20, 0, 0, 25, 0], "Flail": [40, 10, 20, 5, 0, 25, 0], "Staff": [15, 30, 15, 10, 0, 30, 0], "Crossbow": [5, 5, 10, 30, 15, 35, 0], "Hammer": [50, 5, 20, 0, 0, 25, 0], "Trident": [15, 15, 10, 10, 0, 50, 0], "Rapier": [10, 30, 5, 20, 0, 35, 0]};
+let pinnedBuild=null;
+function scoreBuild(points){
+  return weapons.map(([name])=>{
+    const weights=builderWeights[name];
+    const value=weights.reduce((total,w,i)=>total+w*points[i],0);
+    return {name,value};
+  }).sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name));
+}
+function renderComparison(){
+  const pane=$('buildCompare');
+  if(!pane.open)return;
+  const bonus=bonuses();
+  const points=stats.map((x,i)=>x+bonus[i]);
+  const valid=stats.reduce((a,b)=>a+b,0)===100;
+  const current=weapons[+$('weapon').value][0];
+  const label=bg[+$('background').value][0]+' · '+heights[+$('height').value][0];
+  const details=points.map((x,i)=>A[i]+' '+x).join(', ');
+  $('pinBuild').disabled=!valid;
+  $('pinBuild').textContent=pinnedBuild?'Replace pinned build':'Pin this build';
+  $('clearBuild').hidden=!pinnedBuild;
+  $('buildSummary').textContent=(valid?'Current':'Preview · allocate 100 points to pin')+' · '+label+' · '+current;
+  $('pinnedSummary').textContent=pinnedBuild?'Pinned · '+pinnedBuild.label+' · '+pinnedBuild.weapon+' · '+pinnedBuild.details:'';
+  const scores=scoreBuild(points);
+  const rows=$('buildRows');
+  rows.replaceChildren();
+  for(const {name,value} of scores){
+    const row=document.createElement('tr');
+    const heading=document.createElement('th');
+    heading.scope='row';
+    heading.textContent=name+(name===current?' ✓':'');
+    row.append(heading);
+    const previous=pinnedBuild?.scores.get(name);
+    const delta=value-previous;
+    for(const text of [(value/100).toFixed(2),pinnedBuild?(previous/100).toFixed(2):'—',
+        pinnedBuild?(delta>0?'+':'')+(delta/100).toFixed(2):'—']){
+      const cell=document.createElement('td');
+      cell.textContent=text;
+      row.append(cell);
+    }
+    rows.append(row);
+  }
+  const mix=builderWeights[current].map((w,i)=>w?A[i]+' '+w+'%':'').filter(Boolean);
+  $('weaponMix').textContent=current+' uses '+mix.join(', ')+'.';
+  $('pinBuild').onclick=()=>{
+    if(!valid)return;
+    pinnedBuild={label,details,weapon:current,scores:new Map(scores.map(r=>[r.name,r.value]))};
+    renderComparison();
+  };
+}
+$('buildCompare').ontoggle=renderComparison;
+$('clearBuild').onclick=()=>{pinnedBuild=null;renderComparison()};
 
+function refresh(){
+renderComparison();
 let b=bonuses();
 
 let t=stats.reduce((a,b)=>a+b,0);

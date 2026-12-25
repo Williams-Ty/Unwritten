@@ -126,6 +126,10 @@ export function reviewClaims(pack,claims,previous){
     const {eventNumber:n,actorId:a,targetId:t,type}=e;
     requireFact(Number.isInteger(n)&&n>prior&&n<=pack.endEventNumber&&!winner,'Event boundary');
     prior=n;
+    if(type==='ATTACK'){
+      requireFact(e.attackerId!==e.defenderId && state.get(e.attackerId)==='Alive' &&
+        state.get(e.defenderId)==='Alive','Inactive combatant at '+n);
+    }
     if(type==='PLACEMENT') requireFact(pack.championRevealAllowed===true,'Premature placement');
     if(type==='VICTORY'){
       requireFact(pack.championRevealAllowed===true && alive(state).length===1 &&

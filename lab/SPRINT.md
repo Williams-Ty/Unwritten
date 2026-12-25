@@ -1,6 +1,6 @@
 # Unwritten staging handoff
 
-Run `node lab/check.mjs` from the repository root on Node 22 or newer. It checks inline script syntax and runs fourteen offline suites. All test seasons are fictional. Randomized season lengths vary.
+Run `node lab/check.mjs` from the repository root on Node 22 or newer. It checks inline script syntax and runs eighteen offline suites. All test seasons are fictional. Randomized season lengths vary.
 
 ## Integrated on the development branch
 
@@ -56,8 +56,18 @@ RETURNING id, revision;
 
 Require exactly one updated row. Keep content in request bodies. Validate moderator access and active season server-side, increment the revision on every edit, unpublish and publication, and enforce the same expected revision on delete and publish. Bind narration approval to that revision. Check order, import results, apply standings and mark publication in one transaction. Verify rollback after each phase in an isolated fixture. Block alternate write paths from skipping the checks.
 
-### Remaining work for the next pass
+### Follow-through from 027b55c
 
-1. Stress delayed clipboard and logout, publish and save failures. Keep browser playback, mobile layout, server authorization and transaction isolation marked unverified until directly exercised.
-2. Add an offline review interface for independent story claims, keep callback prompts optional and scope them by season. Keep private events out of logs.
-3. Extend the loadout comparison across contrasting legal builds. Add moderator history, storyboard, Legacy economy and archive experiments only in isolated fixtures. Never reset or change official data.
+The expanded run passed all 18 suites, including five fictional packages through the storyboard and narrator checker, and a separate 2/8/14/24 matrix with 1/4/7/9 episodes. Equipment, attribution, cross-episode deaths, missing contenders, inactive combatants and premature champion disclosure have negative fixtures.
+
+- Registration now includes Compare weapon proficiency. Pin one complete build, adjust attributes, height or background, and compare the scores for every available weapon. Pinning is page-local and does not change submission or the engine. Weight and attribute order checks cover all 11 selectable weapons. A second simulated-DOM pass exercised the full registration script.
+- The local [review command](REVIEW.md) processes trusted packages and independent claims in order, tracks evidence across episodes and allows callbacks only by explicit season policy. It reports counts and failure stages without echoing inputs. The storyboard adapter creates private structured combat beats. It generates no media.
+- Ledger tests cover illustrative earned tokens based on replay, moderator action history stripped of story contents and read-only archive eligibility. There is no shop, paid integration, live audit trail or automatic reset.
+- Three paired reviewers worked on editor/publication, narration/QA and Cinematics/Legacy. Cross-review caught a stale notification after sign-out, an oversized escaped Legacy replay and the need to reject post-elimination attacks. Patches and regression tests are included.
+
+### Next checkpoint
+
+1. Exercise clipboard rejection after logout, navigation during a draft write, and delayed publication responses. Keep server-side revision enforcement, database rollback, real browser playback and mobile layout unverified until directly exercised.
+2. Test the review CLI against a complete freshly generated fictional season including compression metadata, with independent claim mutations. Add a local review aid for discrepancies that avoids logging private material.
+3. Compare starting weapon results on contrasting legal builds, controlling gear and slot. Expand the ledger and multi-Arena fixtures only if a concrete gap remains. Keep engine mechanics frozen.
+4. Preserve all prior changes, review any unresolved risks and consolidate test evidence and release notes. No deployment, live database changes or real season runs.

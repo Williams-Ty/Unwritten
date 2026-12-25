@@ -1,3 +1,4 @@
+import {storyboard} from './storyboard.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {reviewClaims,suggestCallbacks,equipmentChecklist} from './narrative-review.mjs';
@@ -94,9 +95,11 @@ if(process.argv[2]){
      }
      return [...alive];
    };
-   previous=reviewClaims(pack,{equipment:equipmentChecklist(pack),seasonId:payload.season_id,episodeNumber:i,outcomes,
+   const board=storyboard(pack,{equipment:equipmentChecklist(pack),seasonId:payload.season_id,episodeNumber:i,outcomes,
     openingAlive:survivors(pack.startEventNumber-1),closingAlive:survivors(pack.endEventNumber),
     mentionedIds:roster.map(x=>x.id),championId:i===plan.episodeCount?data.competition.winnerId:null},previous);
+   assert.equal(board.beats.filter(b=>b.type==='VICTORY').length,i===plan.episodeCount?1:0);
+   previous=board.evidence;
  }
  console.log(plan.episodeCount,'real engine packages matched fictional season events.');
 }
