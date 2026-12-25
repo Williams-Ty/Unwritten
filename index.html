@@ -515,7 +515,8 @@ body[data-mode="arena"] #nav button:not([hidden]),
 #legacy61 .cinema-list61 button{display:grid;gap:.55rem;align-content:start;text-align:left;overflow-wrap:anywhere;min-height:44px}
 #legacy61 .cinema-list61 img{object-fit:cover;width:100%;aspect-ratio:16/9;border-radius:.3rem}
 #legacy61 .cinema-list61 button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#142235}
-#legacy61 .cinema-list61 button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#legacy61 .cinema61 select{min-height:44px;max-width:100%}
+#legacy61 .cinema61 video:focus-visible,#legacy61 .cinema61 select:focus-visible,#legacy61 .cinema-list61 button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #legacy61 > .legacyGrid61 > button {
   min-height: 44px;
   border-color: color-mix(in srgb, var(--accent) 48%, #2c354c);
@@ -3725,7 +3726,24 @@ checkModerator();
         }
     }
 
+    function compareCareer61(a,b,field){
+        function score(row,key){
+            const v=row[key];
+            return v==null || String(v).trim()==='' || !Number.isFinite(Number(v))
+                ? null : Number(v);
+        }
+        for(const key of new Set([field,'championships','total_eliminations','average_placement'])){
+            const x=score(a,key),y=score(b,key);
+            if(x===y)continue;
+            if(x===null)return 1;
+            if(y===null)return -1;
+            return key==='average_placement'?x-y:y-x;
+        }
+        return a.display_name.localeCompare(b.display_name);
+    }
+
     async function profile61(career) {
+        const history=node('div');
         body.replaceChildren(
             btn('‹ Career Leaderboard', career61),
             node('h2', career.display_name)
@@ -3745,6 +3763,7 @@ checkModerator();
                 + career.win_percentage + '%')
         );
 
+        body.append(history);
         try {
             const {data,error} = await db
                 .from('public_career_history')
@@ -3755,7 +3774,8 @@ checkModerator();
             if(currentTab!=='career')return;
             if (error) throw error;
 
-            body.append(
+            // Render into the original profile, never the next visitor's view.
+            history.append(
                 node('h3', 'Competition History'),
                 table61(
                     ['Season','Character','Place','Kills'],
@@ -3768,7 +3788,7 @@ checkModerator();
                 )
             );
         } catch (e) {
-            if(currentTab==='career')body.append(node('p', e.message));
+            if(currentTab==='career')history.append(node('p', e.message));
         }
     }
 
@@ -3777,8 +3797,10 @@ checkModerator();
 
         const search = node('input');
         search.placeholder = 'Search tribute...';
+        search.setAttribute('aria-label','Search careers');
 
         const sort = node('select');
+        sort.setAttribute('aria-label','Sort careers by');
 
         const options = [
             ['championships','Championships'],
@@ -3804,17 +3826,7 @@ checkModerator();
                 c.display_name.toLowerCase().includes(
                     search.value.toLowerCase()
                 )
-            ).sort((a,b) => {
-                const primary = field === 'average_placement'
-                    ? Number(a[field]) - Number(b[field])
-                    : Number(b[field]) - Number(a[field]);
-
-                return primary
-                    || b.championships - a.championships
-                    || b.total_eliminations - a.total_eliminations
-                    || a.average_placement - b.average_placement
-                    || a.display_name.localeCompare(b.display_name);
-            });
+            ).sort((a,b)=>compareCareer61(a,b,field));
 
             results.replaceChildren(table61(
                 ['#','Tribute','Wins','Kills','Games','Avg.'],
@@ -3962,7 +3974,7 @@ checkModerator();
     ];
 
     function clipUrl61(src,thumbnail=false){
-        if(typeof src!=='string'||!src.trim())return null;
+        if(typeof src!=='string'||!src.trim()||/[\x00-\x1f\x7f]/.test(src))return null;
         try{
             const url=new URL(src,document.baseURI);
             const allowed=thumbnail?/[.](?:jpe?g|png|webp|avif)$/i:/[.]mp4$/i;
@@ -3972,6 +3984,20 @@ checkModerator();
                 return url.href;
         }catch{}
         return null;
+    }
+
+    // Keep working entries available if another film is malformed.
+    function validFilms61(entries){
+        const used=new Set();
+        return entries.filter(clip=>{
+            if(typeof clip?.title!=='string'||!clip.title.trim())return false;
+            if(clip.season!=null && typeof clip.season!=='string' &&
+                !(Number.isSafeInteger(clip.season)&&clip.season>0))return false;
+            const src=clipUrl61(clip.src);
+            if(!src||used.has(src))return false;
+            used.add(src);
+            return true;
+        });
     }
 
     function pauseCinema61(){
@@ -3986,8 +4012,7 @@ checkModerator();
     function cinematics61(){
         const heading=node('h2','Cinematics');
         body.replaceChildren(heading);
-        const clips=cinematicCatalog.filter(c=>c && typeof c.title==='string' &&
-            c.title.trim() && clipUrl61(c.src));
+        const clips=validFilms61(cinematicCatalog);
         if(!clips.length){
             const empty=node('div',undefined,'card');
             empty.setAttribute('role','status');
@@ -4010,30 +4035,41 @@ checkModerator();
         gallery.setAttribute('aria-label','Choose a fight');
         const screen=node('div');
         screen.id='cinemaPlayer61';
-        function show(clip,chosen){
+        let player=null;
+        function show(clip,chosen,activate=false){
+            if(player && chosen===player.chosen && !player.video.error){
+                if(activate)player.video.focus();
+                return;
+            }
             pauseCinema61();
             for(const button of gallery.children)button.setAttribute('aria-pressed',String(button===chosen));
             const poster=clipUrl61(clip.thumbnail,true);
             const video=node('video');
             if(poster)video.poster=poster;
             video.controls=true;
+            video.tabIndex=0;
             video.playsInline=true;
             video.preload='none';
             video.setAttribute('aria-label',clip.title);
             const status=node('p','');
             status.setAttribute('role','status');
-            video.onerror=()=>{status.textContent='This video could not be loaded. Try again later.';};
+            video.onerror=()=>{
+                status.textContent='Video unavailable. Select the fight again to retry.';
+                if(player?.video===video)player=null;
+            };
             video.src=clipUrl61(clip.src);
             const title=node('h3',clip.title);
             title.setAttribute('aria-live','polite');
             screen.replaceChildren(title,video,status);
+            player={chosen,video};
+            if(activate)video.focus();
         }
         function filter(){
             gallery.replaceChildren();
             const season=seasons[select.selectedIndex-1];
             const matches=clips.filter(c=>!season||seasonName(c)===season);
             for(const clip of matches){
-                const button=btn('',()=>show(clip,button));
+                const button=btn('',()=>show(clip,button,true));
                 button.setAttribute('aria-controls',screen.id);
                 const poster=clipUrl61(clip.thumbnail,true);
                 if(poster){
@@ -4935,7 +4971,7 @@ $('refreshSeason64').onclick=async()=>{
  const result=await db.rpc('refresh_season',{p_expected_season_id:data.active_season_id});if(result.error)throw result.error;
  if(!result.data?.success)throw new Error('Unexpected server response. Check active season before retrying.');
  committed=true;m.textContent=result.data.archived_season+' preserved. '+result.data.next_season+' is ready.';
- for(const id of ['episodeNumber','episodeTitle','episodeContent'])$(id).value='';
+ // The editor preserves unsaved work until the season transition is confirmed.
  await loadAdmin();await loadPublic();
  }catch(e){m.textContent=(committed?'Reset succeeded; display refresh failed: ':'Reset not confirmed. Check active season before retrying: ')+e.message;}finally{b.disabled=false;}
 };
@@ -4956,6 +4992,7 @@ clean(document.querySelector('main'));new MutationObserver(records=>{for(const r
 <script>
 (()=>{
 let season=null, roster=[], selected=null, busy=false, ready=false, generation=0;
+let listRequest=0, editorSession=0;
 const panel=document.createElement('div');panel.className='card';panel.innerHTML=`<h3>Results Engine</h3><p id="engineState">Loading competition…</p><button id="capture104">Capture competition roster</button><p>Capture after approving contenders and linking careers. Team modes require published, locked teams. Capture closes registration and freezes builds.</p><p id="engineMessage" role="status"></p>`;$('episodeNumber').before(panel);
 const events=document.createElement('div');events.className='card';events.innerHTML=`<h3>Private episode events</h3><p id="eventState">Save or select a draft first.</p><div id="eventList104"></div><div id="eventForm104" hidden><label>Event type</label><select id="eventType104"><option>KILL</option><option>ARENA_ELIMINATION</option><option>REVIVAL</option><option>PLACEMENT</option><option>VICTORY</option><option>BETRAYAL</option></select><label id="actorLabel104">Actor</label><select id="actor104"></select><label>Target</label><select id="target104"></select><label id="placeLabel104">Placement</label><input id="place104" type="number" min="2"><label>Private description (optional)</label><input id="description104"><button id="addEvent104">Append event</button></div><p id="eventMessage104" role="status"></p>`;$('adminEpisodes').before(events);
 const newButton=actionButton(panel,'New episode draft',()=>{if(busy||!replaceEditorAllowed())return;selected=null;clearEditor();renderEvents();});
@@ -4970,11 +5007,14 @@ const closeNotice113=document.createElement('button');closeNotice113.type='butto
 notice113.append(noticeText113,closeNotice113);admin.append(notice113);
 const msg=t=>{const message=String(t);$('engineMessage').textContent=message;$('eventMessage104').textContent=message;adminMsg(message);noticeText113.textContent=message;notice113.hidden=false;};
 function replaceEditorAllowed(){
+  return !editorDirty() || confirm('Discard unsaved episode edits?');
+}
+function editorDirty(){
   const number=$('episodeNumber');
   const dirty=(!number.disabled && number.value!=='') ||
     $('episodeTitle').value!==(selected?.title??'') ||
     $('episodeContent').value.replace(/\r\n?/g,'\n')!==(selected?.content??'').replace(/\r\n?/g,'\n');
-  return !dirty || confirm('Discard unsaved episode edits?');
+  return dirty;
 }
 function clearNarrativeCopy(){
   $('narrativeFallback111').value='';
@@ -4991,8 +5031,24 @@ function alignNarrativePicker(){
 }
 function clearEditor(){clearNarrativeCopy();for(const id of ['episodeNumber','episodeTitle','episodeContent'])$(id).value='';$('episodeNumber').disabled=false;}
 function controls(){ $('capture104').disabled=busy||!ready||roster.length>0; $('saveEpisode').disabled=busy||!ready||!!selected?.published; $('publishEpisode').disabled=busy||!ready||!selected||selected.published||!roster.length; newButton.disabled=busy; $('addEvent104').disabled=busy; if($('exportCaptured105'))$('exportCaptured105').disabled=busy||!ready||roster.length<2;if($('importResults105'))$('importResults105').disabled=busy||!ready||!selected||selected.published||roster.length<2; }
-async function run(fn){if(busy||!moderator)return;busy=true;controls();try{await fn();}catch(e){msg('Error: '+(e.message||String(e)));}finally{busy=false;controls();}}
-async function guard(){if(!moderator||!unwrap(await db.rpc('is_moderator')))throw Error('Game Master access required.');if(!season||await activeEpisodeSeason()!==season)throw Error('Season changed. Refresh Game Master.');}
+async function run(fn){if(busy||!moderator)return;const session=editorSession;busy=true;controls();try{await fn();}catch(e){if(moderator&&session===editorSession)msg('Error: '+(e.message||String(e)));}finally{busy=false;controls();}}
+async function guard(){
+  const expected=season, session=editorSession;
+  if(!moderator||!unwrap(await db.rpc('is_moderator')))throw Error('Game Master access required.');
+  if(!expected || await activeEpisodeSeason()!==expected || season!==expected ||
+     editorSession!==session || !moderator)throw Error('Season changed. Refresh Game Master.');
+}
+function protectEditor(event){
+  if(!moderator)return;
+  if(event.currentTarget===$('refreshSeason64') && (busy||editorDirty())){
+    event.stopImmediatePropagation();
+    msg('Finish the current action and save or discard your edits before refreshing the season.');
+    return;
+  }
+  if(event.currentTarget===$('logoutBtn')&&!replaceEditorAllowed())event.stopImmediatePropagation();
+}
+$('logoutBtn').addEventListener('click',protectEditor,true);
+$('refreshSeason64').addEventListener('click',protectEditor,true);
 function fillSelect(id){const s=$(id);s.replaceChildren(new Option('Select contender',''));for(const r of roster)s.add(new Option(r.character_name,r.tribute_id));}
 function typeFields(){const t=$('eventType104').value;const actor=['KILL','BETRAYAL','REVIVAL'].includes(t);$('actor104').hidden=$('actorLabel104').hidden=!actor;$('place104').hidden=$('placeLabel104').hidden=t!=='PLACEMENT';}
 $('eventType104').onchange=typeFields;
@@ -5236,8 +5292,23 @@ $('exportCaptured105').onclick=()=>run(async()=>{const payload=await retrieveCap
 $('importResults105').onclick=()=>run(async()=>{await guard();if(!selected||selected.published)throw Error('Select an unpublished saved draft.');const file=$('productionFile105').files[0];if(!file||file.size>1000000)throw Error('Select a results JSON file under 1 MB.');const payload=JSON.parse((await file.text()).replace(/^\uFEFF/,''));if(payload.visibility!=='PRIVATE'||payload.seasonId!==season||payload.episodeNumber!==selected.episode_number||!Array.isArray(payload.events))throw Error('Results do not match selected draft.');if(!confirm(`Import ${payload.events.length} private events into episode ${selected.episode_number}? This does not publish.`))return;await guard();const result=unwrap(await db.rpc('import_production_episode',{p_payload:payload}));if(result?.success!==true)throw Error('Import not confirmed. Refresh before retrying.');$('productionFile105').value='';await renderEvents();msg(`Imported ${result.imported_events} private events. Review before publishing.`);});
 $('logoutBtn').addEventListener('click',()=>{$('productionFile105').value='';$('productionMessage105').textContent='';});
 $('capture104').onclick=()=>run(async()=>{await guard();if(!confirm('Freeze the approved roster and close registration? This cannot be undone through the editor.'))return;unwrap(await db.rpc('capture_season_roster',{p_expected_season_id:season}));msg('Roster captured.');await loadAdmin();await loadPublic();});
+// Reject already-stale listings before any write. The server still needs
+// a revision condition to close the window between this read and the write.
+async function verifyEpisode(row){
+  const token=listRequest;
+  const current=unwrap(await db.from('episodes')
+    .select('id,episode_number,title,content,published')
+    .eq('id',row.id).eq('season_id',season).maybeSingle());
+  if(!moderator || !ready || token!==listRequest || !current ||
+     ['id','episode_number','title','content','published'].some(k=>row[k]!==current[k]))
+    throw Error('Episode changed. Copy any edits, refresh and reopen the episode.');
+}
 async function toggle(e){
+  const session=editorSession;
   await guard();
+  await verifyEpisode(e);
+  if(selected?.id===e.id && (selected.title!==e.title || selected.content!==e.content))
+    throw Error('Reopen the latest episode before publishing.');
   if(!e.published&&!roster.length)throw Error('Capture the roster first.');
   if(!e.published&&selected?.id===e.id&&($('episodeTitle').value.trim()!==selected.title||$('episodeContent').value.trim()!==selected.content))throw Error('Save story changes before publishing.');
   if(!confirm(e.published?'Unpublish and replay remaining results?':'Publish saved episode '+e.episode_number+' and automatically apply its official results?'))return;
@@ -5249,20 +5320,157 @@ async function toggle(e){
     result=unwrap(await db.rpc('publish_official_episode_v113',{p_expected_season_id:season,p_episode_id:e.id}));
     if(result?.success!==true)throw Error('Publication not confirmed. Refresh dashboard before retrying.');
   }
+  if(!moderator||session!==editorSession)return;
   const success='Episode '+e.episode_number+(e.published?' unpublished.':' published.');
   const issues=[];
   try{await loadAdmin(issues);}catch{issues.push('moderator dashboard');}
   try{await loadPublic(issues);}catch{issues.push('public display');}
-  if(moderator)msg(success+(issues.length?' Refresh failed for '+[...new Set(issues)].join(', ')+'. Data may be stale. Reload the page before taking another action.':''));
+  if(moderator&&session===editorSession)msg(success+(issues.length?' Refresh failed for '+[...new Set(issues)].join(', ')+'. Data may be stale. Reload the page before taking another action.':''));
 
 }
-loadAdminEpisodes=async function(issues){if(!moderator)return;ready=false;controls();try{const active=await activeEpisodeSeason();if(active!==season){season=active;selected=null;clearEditor();}episodeEditorSeason=active;const [r,e]=await Promise.all([db.from('season_contenders').select('tribute_id,character_name').eq('season_id',active).order('character_name'),db.from('episodes').select('*').eq('season_id',active).order('episode_number')]);roster=unwrap(r);const rows=unwrap(e);if(!moderator)return;ready=true;$('engineState').textContent=roster.length?`${roster.length} contenders captured · roster locked`:'Roster not captured';if(selected)selected=rows.find(x=>x.id===selected.id)||null;$('adminEpisodes').replaceChildren();for(const x of rows){const c=document.createElement('div');c.className='card';c.append(makeElement('b',`Episode ${x.episode_number}: ${x.title}`),makeElement('p',x.published?'Published':'Draft'));actionButton(c,'Edit episode',()=>{if(busy||!replaceEditorAllowed())return;selected=x;$('episodeNumber').value=x.episode_number;$('episodeNumber').disabled=true;$('episodeTitle').value=x.title;$('episodeContent').value=x.content;alignNarrativePicker();renderEvents();$('episodeNumber').scrollIntoView();});actionButton(c,x.published?'Unpublish':'Publish saved draft',()=>run(()=>toggle(x)));if(!x.published)actionButton(c,'Delete draft',()=>run(async()=>{await guard();if(!confirm('Delete this draft and its private events permanently?'))return;unwrap(await db.from('episodes').delete().eq('id',x.id).eq('season_id',season).eq('published',false).select('id').single());if(selected?.id===x.id){selected=null;clearEditor();}await loadAdminEpisodes();msg('Draft deleted.');}));$('adminEpisodes').append(c);}await renderEvents();}catch(e){ready=false;if(Array.isArray(issues))issues.push('episode list');msg(e.message);}finally{controls();}};
-$('saveEpisode').onclick=()=>run(async()=>{await guard();if(selected?.published)throw Error('Unpublish this episode before editing.');const n=Number($('episodeNumber').value),title=$('episodeTitle').value.trim(),content=$('episodeContent').value.trim();if(!Number.isInteger(n)||n<1||!title||!content)throw Error('Complete all episode fields.');const q=selected?db.from('episodes').update({title,content}).eq('id',selected.id).eq('season_id',season).eq('published',false):db.from('episodes').insert({season_id:season,episode_number:n,title,content,published:false});selected=unwrap(await q.select('*').single());$('episodeNumber').disabled=true;await loadAdminEpisodes();msg('Episode saved.');});
+loadAdminEpisodes=async function(issues){
+  if(!moderator)return;
+  const request=++listRequest;
+  const stale=()=>!moderator || request!==listRequest;
+  ready=false;
+  controls();
+  try{
+    const active=await activeEpisodeSeason();
+    if(stale())return;
+    const [r,e]=await Promise.all([
+      db.from('season_contenders').select('tribute_id,character_name').eq('season_id',active).order('character_name'),
+      db.from('episodes').select('*').eq('season_id',active).order('episode_number')
+    ]);
+    if(stale())return;
+    const nextRoster=unwrap(r), rows=unwrap(e);
+    if(active!==season){
+      if(!replaceEditorAllowed()){
+        clearNarrativeCopy();
+        $('adminEpisodes').replaceChildren();
+        throw Error('Season changed. Edits retained for copying. Refresh again to switch seasons.');
+      }
+      editorSession++;
+      season=active;
+      selected=null;
+      clearEditor();
+    }
+    episodeEditorSeason=active;
+    roster=nextRoster;
+    ready=true;
+    $('engineState').textContent=roster.length?roster.length+' contenders captured · roster locked':'Roster not captured';
+    // Preserve the exact loaded version for verification and keep the draft text intact.
+    if(selected){
+      const latest=rows.find(x=>x.id===selected.id);
+      if(!latest || latest.title!==selected.title || latest.content!==selected.content){
+        msg('The saved episode changed or was removed. Copy your edits before reopening it.');
+      }else selected=latest;
+    }
+    $('adminEpisodes').replaceChildren();
+    for(const x of rows){
+      const c=document.createElement('div');
+      c.className='card';
+      c.append(makeElement('b','Episode '+x.episode_number+': '+x.title),makeElement('p',x.published?'Published':'Draft'));
+      actionButton(c,'Edit episode',()=>{
+        if(busy||stale()||!replaceEditorAllowed())return;
+        selected=x;
+        $('episodeNumber').value=x.episode_number;
+        $('episodeNumber').disabled=true;
+        $('episodeTitle').value=x.title;
+        $('episodeContent').value=x.content;
+        alignNarrativePicker();
+        renderEvents();
+        $('episodeNumber').scrollIntoView();
+      });
+      actionButton(c,x.published?'Unpublish':'Publish saved draft',()=>!stale()&&run(()=>toggle(x)));
+      if(!x.published)actionButton(c,'Delete draft',()=>!stale()&&run(async()=>{
+        await guard();
+        await verifyEpisode(x);
+        if(selected?.id===x.id&&!replaceEditorAllowed())return;
+        if(!confirm('Delete this draft and its private events permanently?'))return;
+        const before=[$('episodeTitle').value,$('episodeContent').value];
+        unwrap(await db.from('episodes').delete().eq('id',x.id).eq('season_id',season).eq('published',false).select('id').single());
+        if(stale())return;
+        if(selected?.id===x.id){
+          selected=null;
+          if(before[0]===$('episodeTitle').value&&before[1]===$('episodeContent').value)clearEditor();
+          else $('episodeNumber').disabled=false;
+        }
+        await loadAdminEpisodes();
+        msg('Draft deleted.');
+      }));
+      $('adminEpisodes').append(c);
+    }
+    await renderEvents();
+  }catch(e){
+    if(stale())return;
+    ready=false;
+    if(Array.isArray(issues))issues.push('episode list');
+    msg(e.message);
+  }finally{if(!stale())controls();}
+};
+$('saveEpisode').onclick=()=>run(async()=>{
+  const session=editorSession, row=selected;
+  await guard();
+  if(!ready || session!==editorSession)throw Error('Refresh the editor before saving.');
+  if(row?.published)throw Error('Unpublish this episode before editing.');
+  if(row)await verifyEpisode(row);
+  const n=Number($('episodeNumber').value),title=$('episodeTitle').value.trim(),content=$('episodeContent').value.trim();
+  if(!Number.isInteger(n)||n<1||!title||!content)throw Error('Complete all episode fields.');
+  if(row&&n!==row.episode_number)throw Error('Episode number mismatch.');
+  const query=row?db.from('episodes').update({title,content}).eq('id',row.id).eq('season_id',season).eq('published',false)
+    :db.from('episodes').insert({season_id:season,episode_number:n,title,content,published:false});
+  const saved=unwrap(await query.select('*').single());
+  if(!moderator||session!==editorSession)return;
+  if(Number($('episodeNumber').value)===n){
+    selected=saved;
+    $('episodeNumber').disabled=true;
+    if($('episodeTitle').value.trim()===title&&$('episodeContent').value.trim()===content){
+      $('episodeTitle').value=title;
+      $('episodeContent').value=content;
+    }
+  }
+  const issues=[];
+  await loadAdminEpisodes(issues);
+  if(moderator&&session===editorSession)msg(issues.length||!ready?'Episode saved. Refresh failed, reload the dashboard.':
+    editorDirty()?'Episode saved. Newer edits are unsaved.':'Episode saved.');
+});
 $('publishEpisode').onclick=()=>run(async()=>{if(!selected)return;if($('episodeTitle').value.trim()!==selected.title||$('episodeContent').value.trim()!==selected.content)throw Error('Save story changes before publishing.');await toggle(selected);});
 const oldRender=renderTributes;renderTributes=function(){oldRender();if(roster.length)for(const b of $('adminTributes').querySelectorAll('button'))if(/^(Manage status|Placement|Eliminations|Approve|Unapprove|Edit name|Delete)$/i.test(b.textContent))b.disabled=true;};
 const oldAdmin=loadAdmin;loadAdmin=async function(issues){await oldAdmin(issues);if(moderator)renderTributes();};$('refreshAdmin').onclick=loadAdmin;
 const oldPublic=loadPublic;loadPublic=async function(issues){await oldPublic(issues);try{const id=await activeEpisodeSeason();const r=await db.from('seasons').select('season_name').eq('id',id).maybeSingle();seasonLabel.textContent=r.data?.season_name||'Active season';}catch{seasonLabel.textContent='Active season';}};
-$('logoutBtn').addEventListener('click',()=>{generation++;season=null;selected=null;roster=[];ready=false;notice113.hidden=true;noticeText113.textContent='';clearEditor();$('eventList104').replaceChildren();$('eventForm104').hidden=true;controls();});
+function closeEditorSession(){
+  moderator=false;
+  listRequest++;
+  editorSession++;
+  generation++;
+  season=null;
+  selected=null;
+  official=null;
+  roster=[];
+  ready=false;
+  notice113.hidden=true;
+  noticeText113.textContent='';
+  clearEditor();
+  $('eventList104').replaceChildren();
+  $('eventForm104').hidden=true;
+  $('adminEpisodes').replaceChildren();
+  $('adminControls').hidden=true;
+  $('adminLogin').hidden=false;
+  $('productionFile105').value='';
+  $('description104').value='';
+  for(const key of ['actor104','target104'])$(key).replaceChildren();
+  for(const key of ['officialStatus110','engineState','eventState','eventMessage104','engineMessage','productionMessage105'])
+    $(key).textContent='';
+  controls();
+}
+$('logoutBtn').addEventListener('click',closeEditorSession);
+db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')closeEditorSession();});
+window.addEventListener('beforeunload',event=>{
+  if(moderator&&editorDirty()){
+    event.preventDefault();
+    event.returnValue=true;
+  }
+});
 const publicLoad113=loadPublic;
 let publicQueue113=Promise.resolve();
 loadPublic=function(issues){

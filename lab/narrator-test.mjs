@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const engine=await import('data:text/javascript;base64,'+readFileSync(process.argv[2]).toString('base64'));
+import {equipmentChecklist} from './narrative-review.mjs';
 for(const size of [2,8,14,24]){
  const weapons=['Katana','Spear','Bow','Daggers','Axe','Flail','Staff','Crossbow','Hammer','Trident','Rapier'];
  const equipment=['Bola','Smoke Bomb','Round Steel Shield','Bear Trap'];
@@ -13,6 +14,24 @@ for(const size of [2,8,14,24]){
  let previous=expected(data.startingRoster);
  for(let i=1;i<=plan.episodeCount;i++){
    const pack=engine.getNarrativePackage(data,plan,i);
+   const final=i===plan.episodeCount;
+   const result=engine.getEpisodeResults(data,i);
+   assert.equal(result.seasonId,payload.season_id);
+   assert.equal(result.episodeNumber,i);
+   const ranked=result.events.filter(e=>['PLACEMENT','VICTORY'].includes(e.event_type));
+   const expectedRanks=final?data.finalRoster.map(r=>[r.id,r.placement]):[];
+   assert.equal(ranked.length,final?size:0);
+   assert.deepEqual(Object.fromEntries(ranked.map(e=>[e.target_id,e.placement])),Object.fromEntries(expectedRanks));
+   assert.deepEqual(ranked.map(e=>e.placement).sort((a,b)=>a-b),Array.from({length:final?size:0},(_,i)=>i+1));
+   const winners=ranked.filter(e=>e.event_type==='VICTORY');
+   assert.equal(winners.length,final?1:0);
+   assert.equal(pack.championRevealAllowed,final);
+   if(final){
+     assert.equal(pack.championId,data.competition.winnerId);
+     assert.equal(winners[0].target_id,pack.championId);
+     assert.equal(winners[0].placement,1);
+   }
+   equipmentChecklist(pack);
    assert.deepEqual(actual(pack.opening),previous);
    assert.equal(pack.visibility,'PRIVATE');
    assert.equal(pack.futureEventAccessAllowed,false);

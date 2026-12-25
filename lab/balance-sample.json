@@ -1,0 +1,81 @@
+{
+  "seasons": 44,
+  "build": {
+    "approved": true,
+    "gender": "Female",
+    "background": "Warrior",
+    "height": "6'0\"-6'3\"",
+    "playstyle": "Balanced",
+    "positive_trait_1": "Calm",
+    "positive_trait_2": "Disciplined",
+    "negative_trait": "Stubborn",
+    "strength": 22,
+    "speed": 15,
+    "endurance": 16,
+    "strategy": 10,
+    "stealth": 10,
+    "combat_skill": 24,
+    "survival_skills": 10,
+    "status": "Alive",
+    "placement": null,
+    "eliminations": 0,
+    "team_id": null
+  },
+  "byStartingWeapon": {
+    "Katana": {
+      "wins": 3,
+      "kills": 38,
+      "starts": 44
+    },
+    "Spear": {
+      "wins": 1,
+      "kills": 31,
+      "starts": 44
+    },
+    "Bow": {
+      "wins": 4,
+      "kills": 41,
+      "starts": 44
+    },
+    "Daggers": {
+      "wins": 1,
+      "kills": 21,
+      "starts": 44
+    },
+    "Axe": {
+      "wins": 6,
+      "kills": 56,
+      "starts": 44
+    },
+    "Flail": {
+      "wins": 3,
+      "kills": 39,
+      "starts": 44
+    },
+    "Staff": {
+      "wins": 5,
+      "kills": 35,
+      "starts": 44
+    },
+    "Crossbow": {
+      "wins": 5,
+      "kills": 28,
+      "starts": 44
+    },
+    "Hammer": {
+      "wins": 9,
+      "kills": 71,
+      "starts": 44
+    },
+    "Trident": {
+      "wins": 3,
+      "kills": 43,
+      "starts": 44
+    },
+    "Rapier": {
+      "wins": 4,
+      "kills": 48,
+      "starts": 44
+    }
+  }
+}

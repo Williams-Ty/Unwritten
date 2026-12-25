@@ -44,3 +44,52 @@ export function draftRecovery(storage, {moderatorId,seasonId,episodeNumber}, now
   function clear(expected){checked(expected);storage.removeItem(key)}
   return Object.freeze({history,latest:()=>history().at(-1)??null,save,restore,clear});
 }
+
+// Offline adapter. Each instance belongs to a single immutable editor scope.
+// The caller must dispose when switching scope and erase upon logout/publication.
+export function draftAutosave(recovery,{delay=500,schedule=setTimeout,cancel=clearTimeout,onError}={}){
+  if(typeof onError!=='function'||!Number.isSafeInteger(delay)||delay<0)
+    throw Error('Autosave requires an error handler and a nonnegative delay.');
+  let version=recovery.latest()?.version??0, timer, pending=null, token=0, closed=false;
+  function open(){if(closed)throw Error('Autosave closed')}
+  function disarm(){
+    ++token;
+    if(timer!==undefined)cancel(timer);
+    timer=undefined;
+  }
+  function flush(){
+    open();
+    disarm();
+    if(!pending)return;
+    const record=recovery.save(pending,version);
+    version=record.version;
+    pending=null;
+    return record;
+  }
+  function queue({title,content}){
+    open();
+    if(typeof title!=='string'||typeof content!=='string')throw Error('Invalid autosave input');
+    disarm();
+    pending={title,content};
+    const generation=token;
+    timer=schedule(()=>{
+      if(!closed&&generation===token){
+        try{flush()}catch(error){onError(error)}
+      }
+    },delay);
+  }
+  function dispose({erase=false}={}){
+    open();
+    if(erase){
+      disarm();
+      // If another writer changed storage, keep its newer version untouched.
+      pending=null;
+      closed=true;
+      recovery.clear(version);
+    }else{
+      flush();
+      closed=true;
+    }
+  }
+  return Object.freeze({queue,flush,dispose,isPending:()=>pending!==null});
+}

@@ -8,7 +8,7 @@ const scripts=[...readFileSync(cwd+'index.html','utf8').matchAll(/<script>([\s\S
 if(!scripts.length)throw Error('No inline scripts');
 for(const [,source] of scripts)new Script(source);
 console.log(scripts.length,'inline scripts parsed');
-for(const task of ['editor-test','publish-test','cinema-test','publication-model','draft-recovery-test','legacy-life-test','legacy-campaign-test','narrative-review-test','narrator-test']){
+for(const task of ['editor-test','publish-test','cinema-test','profile-test','publication-model','revision-test','arena-scope-test','career-test','equipment-test','draft-recovery-test','legacy-life-test','legacy-campaign-test','narrative-review-test','narrator-test']){
  const input=task.startsWith('nar')?'unwritten-engine.js':'index.html';
  const run=spawnSync(process.execPath,['lab/'+task+'.mjs',input],{cwd,stdio:'inherit'});
  if(run.status!==0)throw Error(task+' failed');

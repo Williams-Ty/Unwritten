@@ -7,6 +7,11 @@ const routes = {
   market: {race:['crossing','speed'], haul:['crossing','strength']},
   keep: {train:['crossing','combat_skill'], escape:['crossing','stealth']}
 };
+// In a birth event four 64-code-unit labels can each expand sixfold
+// during JSON escaping. Reserve 512 more units per action for keys,
+// numbers and punctuation so all canonical saves fit the import limit.
+const ACTION_LIMIT=10000;
+const SAVE_LIMIT=ACTION_LIMIT*(4*64*6+512);
 function check(ok){if(!ok)throw Error('Invalid campaign action or save');}
 function fields(obj,names){
   check(obj && Object.getPrototypeOf(obj)===Object.prototype &&
@@ -21,7 +26,7 @@ export function campaign(){
       xp,level:1+Math.floor(xp/30),location,choices:Object.keys(routes[location])};
   }
   function act(input){
-    check(log.length<10000);
+    check(log.length<ACTION_LIMIT);
     const a=structuredClone(input);
     check(a && typeof a==='object');
     let id=a.id;
@@ -60,10 +65,10 @@ export function campaign(){
   return {act,view,save:()=>JSON.stringify({version:1,log})};
 }
 export function restore(text){
-  check(typeof text==='string'&&text.length<=16000000);
+  check(typeof text==='string'&&text.length<=SAVE_LIMIT);
   const data=JSON.parse(text);
   fields(data,['version','log']);
-  check(data.version===1&&Array.isArray(data.log)&&data.log.length<=10000);
+  check(data.version===1&&Array.isArray(data.log)&&data.log.length<=ACTION_LIMIT);
   const next=campaign();
   for(const a of data.log)next.act(a);
   return next;
