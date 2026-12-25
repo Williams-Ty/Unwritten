@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const engine=await import('data:text/javascript;base64,'+readFileSync(process.argv[2]).toString('base64'));
-for(const size of [8,14,24]){
+for(const size of [2,8,14,24]){
  const weapons=['Katana','Spear','Bow','Daggers','Axe','Flail','Staff','Crossbow','Hammer','Trident','Rapier'];
  const equipment=['Bola','Smoke Bomb','Round Steel Shield','Bear Trap'];
  const roster=Array.from({length:size},(_,i)=>({id:crypto.randomUUID(),career_id:crypto.randomUUID(),name:`Preview ${i+1}`,approved:true,gender:i%2?'Female':'Male',background:'Warrior',height:`6'0"-6'3"`,weapon:weapons[i%11],equipment:equipment[i%4],playstyle:'Balanced',positive_trait_1:'Calm',positive_trait_2:'Disciplined',negative_trait:'Stubborn',strength:22,speed:15,endurance:16,strategy:10,stealth:10,combat_skill:24,survival_skills:10,status:'Alive',placement:null,eliminations:0,team_id:null}));
