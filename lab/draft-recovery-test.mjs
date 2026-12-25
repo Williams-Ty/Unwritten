@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {draftRecovery} from './draft-recovery.mjs';
+const map=new Map();
+const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+const scope={moderatorId:'m',seasonId:'s',episodeNumber:1};
+const open=opts=>draftRecovery(storage,{...scope,...opts},()=>123);
+const d=open(),first={title:'',content:' Test\n🖋️ '};
+assert.equal(d.latest(),null);
+assert.throws(()=>open({episodeNumber:0}),/scope/);
+assert.throws(()=>d.save({title:'x'},0),/Invalid/);
+const v1=d.save({...first,privateToken:'omit'},0);
+assert.deepEqual(open().latest(),{...first,savedAt:123,version:1});
+v1.title='mutated';
+assert.equal(d.save(first,1).version,1);
+for(const diff of [{moderatorId:'other'},{seasonId:'else'},{episodeNumber:2}])assert.equal(open(diff).latest(),null);
+const v2=d.save({...first,title:'Updated'},1);
+assert.throws(()=>d.save(first,1),/conflict/);
+assert.throws(()=>d.clear(1),/conflict/);
+assert.throws(()=>d.restore(1,1),/conflict/);
+assert.equal(d.restore(1,2).version,3);
+assert.deepEqual(d.history()[1],v2);
+for(let i=3;i<14;i++)d.save({...first,title:String(i)},i);
+assert.equal(d.history().length,10);
+assert.throws(()=>d.restore(1,14),/unavailable/);
+const blocked=draftRecovery({...storage,setItem(){throw Error('quota')}},scope);
+assert.throws(()=>blocked.save(first,14),/quota/);
+assert.equal(d.latest().version,14);
+const [[key,raw]]=map;
+for(const bad of ['{','{}',raw.replace('"version":6','"version":7')]){
+  map.set(key,bad);assert.throws(()=>d.save(first,14),/history/);assert.equal(map.get(key),bad);
+}
+map.set(key,raw);d.clear(14);assert.equal(map.size,0);
+console.log('Draft recovery prototype passed, memory adapter only.');
